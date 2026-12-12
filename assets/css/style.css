@@ -671,3 +671,89 @@ table.cmp a { font-weight: 600; }
   .article { font-size: 11pt; }
   a { color: #000; }
 }
+
+/* ==========================================================================
+   v2 — 방송 착장 확장 블록 (방송 정보·생김새 키워드·대체템 비교)
+   ========================================================================== */
+.broadcast-box {
+  background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--brass);
+  border-radius: var(--radius); padding: 20px 22px; margin: 1.4em 0 1.6em;
+}
+.broadcast-box h2 {
+  font-size: 13px !important; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--gray-2) !important; margin: 0 0 12px !important; padding: 0 !important;
+}
+.broadcast-box .spec-grid { margin-bottom: 4px; }
+.broadcast-box .spec-grid div { border-bottom: 1px solid var(--line); }
+.broadcast-box .original-box {
+  margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line);
+}
+.broadcast-box .original-box h3 {
+  font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--brass);
+  margin: 0 0 10px;
+}
+.broadcast-box .alt-shops { font-size: 13.5px; margin: 8px 0 0; }
+.broadcast-box .table-hint { margin-top: 12px; }
+
+.kw-block {
+  background: var(--cream); border-radius: var(--radius); padding: 18px 20px; margin: 1.4em 0;
+}
+.kw-block h2 {
+  font-size: 13px !important; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--gray-2) !important; margin: 0 0 10px !important; padding: 0 !important;
+}
+.kw-block p { font-size: 14.5px; color: #4b5158; margin-bottom: 12px; }
+.kw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kw-chip {
+  display: inline-block; background: #fff; border: 1px solid var(--line-2);
+  border-radius: 999px; padding: 5px 12px; font-size: 13px; color: var(--navy); font-weight: 600;
+}
+
+.alt-compare th[scope="row"] { width: 26%; }
+.alt-compare .muted.small, .muted.small { color: var(--gray-2); font-size: 12px; font-weight: 400; }
+.alt-compare td.num a { font-weight: 600; }
+
+.item-card .badge { white-space: nowrap; }
+.guide-card .meta .kw { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .broadcast-box, .kw-block { padding: 16px 16px; }
+  .alt-compare th[scope="row"] { width: auto; }
+  .filterbar { position: static; }
+  section[id], div[id="filter"] { scroll-margin-top: 90px; }
+}
+
+/* v2 보정 — 방송 정보 그리드 홀수 칸·밝은 배경 링크·필터 라벨 */
+.broadcast-box .spec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.broadcast-box .spec-grid div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.broadcast-box .alt-shops { color: var(--gray); }
+.broadcast-box .alt-shops .label { color: var(--gray-2); }
+.broadcast-box .alt-shops a { color: var(--navy); border-bottom: 1px solid var(--line-2); }
+.broadcast-box .alt-shops a:hover { color: var(--navy-3); border-bottom-color: var(--navy); text-decoration: none; }
+.filter-label { min-width: 62px; white-space: nowrap; }
+
+/* v2 보정 — 대체템 비교표 열 폭 */
+.alt-compare { table-layout: fixed; min-width: 760px; }
+.alt-compare th[scope="row"] { width: 24%; }
+.alt-compare th:nth-child(2), .alt-compare td:nth-child(2) { width: 13%; white-space: nowrap; }
+.alt-compare th:nth-child(3), .alt-compare td:nth-child(3) { width: 19%; }
+.alt-compare th:nth-child(4), .alt-compare td:nth-child(4) { width: 24%; }
+.alt-compare th:nth-child(5), .alt-compare td:nth-child(5) { width: 20%; }
+.alt-compare td { vertical-align: top; }
+.alt-compare tbody th { white-space: normal; }
+
+/* v2 보정 — 대체템 표 가독성(우선순위 포함) */
+table.cmp.alt-compare { min-width: 680px; table-layout: fixed; }
+table.cmp.alt-compare tbody th { white-space: normal; word-break: keep-all; }
+table.cmp.alt-compare td.num { white-space: normal; }
+table.cmp.alt-compare td:nth-child(5) a { font-weight: 600; line-height: 1.9; }
+
+/* v2 보정 — 모바일 표·방송 정보 */
+.scroll-hint { display: none; font-size: 12px; color: var(--gray-2); margin: 6px 2px 0; }
+@media (max-width: 720px) {
+  .broadcast-box .spec-grid { grid-template-columns: 1fr; }
+  table.cmp { min-width: 0; }
+  table.cmp th, table.cmp td { padding: 10px 11px; }
+  table.cmp.alt-compare { min-width: 520px; table-layout: fixed; }
+  .scroll-hint { display: block; }
+}

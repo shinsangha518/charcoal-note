@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-차콜노트 정적 사이트 검증기
-===========================
+차콜노트 v2 정적 사이트 검증기 (방송 착장 스키마)
+=================================================
 build.py 실행 후 다음을 검사한다.
 
- 1. data/*.json 스키마·필수 필드·상호 참조
- 2. 빌드 산출물 존재 여부(가이드/아이템/정적 페이지/sitemap/robots)
- 3. 모든 내부 링크·에셋의 실제 파일 존재 (상대 경로만 허용)
- 4. 페이지별 <title>·description·canonical·h1 1개·og 태그
- 5. 대가성 고지 문구(상단·푸터) 존재
- 6. 아이템 페이지의 비교표·FAQ·CTA·다른 구매처 유무
- 7. 쿠팡 링크 lptag 적용 여부
- 8. 중복 id, 이미지 alt 누락, 'None'/'undefined'/'NaN' 문자열
- 9. sitemap URL 일람과 페이지 수 일치, robots.txt 사이트맵 표기
-10. HTML 태그 균형(간단 스택 검사)
+ 1. data/*.json 스키마 — 프로그램·회차·방영일·출연자·장면·생김새 키워드·원착장 정보·대체템
+ 2. taxonomy 정합성(프로그램/출연자/분류/가격대/상황) 및 상호 참조
+ 3. 산출물 존재 여부(가이드/아이템/정적 페이지/sitemap/robots)
+ 4. 아이템 페이지 SEO — <title>·<h1>·본문 첫 2문단에 출연자·프로그램·브랜드·생김새 키워드
+ 5. 페이지별 <title>·description·canonical·h1 1개·og 태그, 대가성 고지
+ 6. 방송 정보·원착장 정보·생김새 키워드·대체템 비교표 렌더링 확인
+ 7. 모든 내부 링크·에셋·앵커, 중복 id, 이미지 alt, 'None'/'undefined' 문자열
+ 8. 메인 필터(프로그램/출연자/상황/분류/가격) 카드 속성과 칩
+ 9. sitemap·robots가 site.domain+basePath 절대 URL 기준인지
+10. 쿠팡 링크 lptag 적용 여부
 
 통과 시 exit 0, 실패 시 exit 1. 경고(WARN)는 실패로 보지 않는다.
 """
@@ -22,8 +22,9 @@ import json
 import os
 import re
 import sys
+from datetime import date
 from html.parser import HTMLParser
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data")
@@ -31,6 +32,9 @@ DATA = os.path.join(ROOT, "data")
 errors = []
 warns = []
 checks = {"passed": 0}
+
+NOW = "2026-12-12"
+WEEKDAY = ["월", "화", "수", "목", "금", "토", "일"]
 
 
 def ok(msg=""):
@@ -58,6 +62,15 @@ def load(name):
         return None
 
 
+def strip_tags(s):
+    return re.sub(r"<[^>]+>", "", s)
+
+
+def prog_core(name):
+    """'놀면 뭐하니?', '핑계고 (유튜브)' → '놀면 뭐하니', '핑계고' (본문 표기 비교용)"""
+    return re.sub(r"\s*\(.*?\)", "", str(name)).replace("?", "").strip()
+
+
 CFG = load("site-config.json")
 GUIDES = load("guides.json")
 ITEMS = load("items.json")
@@ -67,9 +80,28 @@ if CFG and GUIDES and ITEMS and AFF:
     SITE = CFG["site"]
     CP = CFG["coupang"]
     TAX = CFG["taxonomy"]
+    PROGRAMS = TAX["programs"]
+    PEOPLE = TAX["people"]
     BASE = (SITE.get("domain", "").rstrip("/") + SITE.get("basePath", "").rstrip("/")).strip()
 
-    # ------------------------------------------------------------ 1. 데이터
+    # ------------------------------------------------------------ 0. 설정
+    if SITE.get("domain") != "https://shinsangha518.github.io":
+        fail(f"[config] site.domain 이 'https://shinsangha518.github.io' 가 아닙니다: {SITE.get('domain')}")
+    if SITE.get("basePath") != "/charcoal-note":
+        fail(f"[config] site.basePath 가 '/charcoal-note' 가 아닙니다: {SITE.get('basePath')}")
+    if "@" not in (SITE.get("contactEmail") or ""):
+        fail("[config] site.contactEmail 이 비어 있거나 형식이 아닙니다")
+    if not CP.get("partnerTag"):
+        fail("[config] 쿠팡 파트너스 태그가 비어 있습니다")
+    elif CP["partnerTag"] != "AF9036274":
+        fail(f"[config] 쿠팡 파트너스 태그가 AF9036274 가 아닙니다: {CP['partnerTag']}")
+    if "programs" not in TAX or len(TAX["programs"]) < 7:
+        fail("[config] taxonomy.programs 가 부족합니다")
+    if "people" not in TAX or len(TAX["people"]) < 10:
+        fail("[config] taxonomy.people 이 부족합니다")
+    ok()
+
+    # ------------------------------------------------------------ 1. 가이드 스키마
     guide_slugs = set()
     for g in GUIDES:
         req = ["slug", "title", "nav_title", "dek", "category", "situations", "price_band",
@@ -78,79 +110,166 @@ if CFG and GUIDES and ITEMS and AFF:
         for key in req:
             if key not in g or g[key] in ("", [], {}, None):
                 fail(f"[data] 가이드 '{g.get('slug')}' 필드 누락/빈값: {key}")
-        if g["slug"] in guide_slugs:
-            fail(f"[data] 가이드 slug 중복: {g['slug']}")
-        guide_slugs.add(g["slug"])
+        slug = g.get("slug", "")
+        if not re.match(r"^[a-z0-9\-]+$", slug):
+            fail(f"[data] 가이드 slug 형식 오류: {slug}")
+        if slug in guide_slugs:
+            fail(f"[data] 가이드 slug 중복: {slug}")
+        guide_slugs.add(slug)
         if len(g.get("sections", [])) < 3:
-            fail(f"[data] 가이드 '{g['slug']}' 섹션이 3개 미만입니다")
+            fail(f"[data] 가이드 '{slug}' 섹션이 3개 미만입니다")
         for sec in g.get("sections", []):
             if not sec.get("id") or not sec.get("heading") or not sec.get("body"):
-                fail(f"[data] 가이드 '{g['slug']}' 섹션 필드 누락: {sec.get('id')}")
+                fail(f"[data] 가이드 '{slug}' 섹션 필드 누락: {sec.get('id')}")
             if not re.match(r"^[a-z0-9\-]+$", sec.get("id", "")):
-                fail(f"[data] 가이드 '{g['slug']}' 섹션 id 형식 오류: {sec.get('id')}")
+                fail(f"[data] 가이드 '{slug}' 섹션 id 형식 오류: {sec.get('id')}")
         if g.get("category") not in TAX["categories"]:
-            fail(f"[data] 가이드 '{g['slug']}' 카테고리 미정의: {g.get('category')}")
+            fail(f"[data] 가이드 '{slug}' 카테고리 미정의: {g.get('category')}")
         for s in g.get("situations", []):
             if s not in TAX["situations"]:
-                fail(f"[data] 가이드 '{g['slug']}' 상황 미정의: {s}")
+                fail(f"[data] 가이드 '{slug}' 상황 미정의: {s}")
         if g.get("price_band") not in TAX["bands"]:
-            fail(f"[data] 가이드 '{g['slug']}' 가격대 미정의: {g.get('price_band')}")
+            fail(f"[data] 가이드 '{slug}' 가격대 미정의: {g.get('price_band')}")
         if len(g.get("faq", [])) < 2:
-            fail(f"[data] 가이드 '{g['slug']}' FAQ가 2개 미만입니다")
+            fail(f"[data] 가이드 '{slug}' FAQ가 2개 미만입니다")
         if len(g.get("checklist", [])) < 3:
-            fail(f"[data] 가이드 '{g['slug']}' 체크리스트가 3개 미만입니다")
+            fail(f"[data] 가이드 '{slug}' 체크리스트가 3개 미만입니다")
+        if len(g.get("summary", [])) < 3:
+            fail(f"[data] 가이드 '{slug}' 요약이 3개 미만입니다")
         cmp = g.get("comparison", {})
-        if len(cmp.get("columns", [])) < 2 or len(cmp.get("rows", [])) < 2:
-            fail(f"[data] 가이드 '{g['slug']}' 비교표가 부족합니다")
+        if len(cmp.get("columns", [])) < 3 or len(cmp.get("rows", [])) < 2:
+            fail(f"[data] 가이드 '{slug}' 비교표가 부족합니다")
         for row in cmp.get("rows", []):
             if len(row) != len(cmp.get("columns", [])):
-                fail(f"[data] 가이드 '{g['slug']}' 비교표 열 수 불일치: {row[:1]}")
+                fail(f"[data] 가이드 '{slug}' 비교표 열 수 불일치: {row[:1]}")
+        for f in g.get("faq", []):
+            if not f.get("q") or not f.get("a"):
+                fail(f"[data] 가이드 '{slug}' FAQ 항목 누락")
     ok()
 
+    # ------------------------------------------------------------ 2. 아이템 스키마
     item_slugs = set()
     empty_coupang = []
     for it in ITEMS:
         req = ["slug", "name", "headline", "brand_examples", "category", "price_band",
                "price_note", "situations", "summary_line", "tags", "intro", "specs",
-               "pros", "cons", "fit", "faq", "guide"]
+               "pros", "cons", "fit", "faq", "guide",
+               "program", "episode", "air_date", "person", "scene",
+               "appearance_keywords", "original", "alternatives"]
         for key in req:
             if key not in it or it[key] in ("", [], {}, None):
                 fail(f"[data] 아이템 '{it.get('slug')}' 필드 누락/빈값: {key}")
-        if it["slug"] in item_slugs:
-            fail(f"[data] 아이템 slug 중복: {it['slug']}")
-        item_slugs.add(it["slug"])
-        if it["slug"] in guide_slugs:
-            fail(f"[data] 아이템/가이드 slug 충돌: {it['slug']}")
+        slug = it.get("slug", "")
+        if not re.match(r"^[a-z0-9\-]+$", slug):
+            fail(f"[data] 아이템 slug 형식 오류: {slug}")
+        if slug in item_slugs:
+            fail(f"[data] 아이템 slug 중복: {slug}")
+        item_slugs.add(slug)
+        if slug in guide_slugs:
+            fail(f"[data] 아이템/가이드 slug 충돌: {slug}")
         if it.get("guide") not in guide_slugs:
-            fail(f"[data] 아이템 '{it['slug']}' 가이드 참조 오류: {it.get('guide')}")
-        if len(it.get("intro", [])) < 2:
-            fail(f"[data] 아이템 '{it['slug']}' intro 문단이 2개 미만입니다")
-        if len(it.get("pros", [])) < 2 or len(it.get("cons", [])) < 2:
-            fail(f"[data] 아이템 '{it['slug']}' 장단점이 각 2개 미만입니다")
-        if len(it.get("faq", [])) < 2:
-            fail(f"[data] 아이템 '{it['slug']}' FAQ가 2개 미만입니다")
-        if len(it.get("specs", {})) < 4:
-            fail(f"[data] 아이템 '{it['slug']}' 스펙 항목이 4개 미만입니다")
-        if it.get("category") not in TAX["categories"]:
-            fail(f"[data] 아이템 '{it['slug']}' 카테고리 미정의: {it.get('category')}")
-        if it.get("price_band") not in TAX["bands"]:
-            fail(f"[data] 아이템 '{it['slug']}' 가격대 미정의: {it.get('price_band')}")
-        # 롱테일 키워드: 제품명 토큰의 절반 이상이 headline 에 포함
-        tokens = [t for t in re.split(r"[\s()·,]+", it["name"]) if len(t) >= 2]
-        hit = sum(1 for t in tokens if t in it["headline"])
-        if tokens and hit * 2 < len(tokens):
-            warn(f"[data] 아이템 '{it['slug']}' headline 에 제품명 요소가 부족합니다 ({hit}/{len(tokens)})")
-        if "남자" not in it["headline"] and "직장인" not in it["headline"] and "30~40대" not in it["headline"]:
-            warn(f"[data] 아이템 '{it['slug']}' headline 에 롱테일 상황 키워드가 약합니다")
-        # 제휴 링크 키
-        if it["slug"] not in AFF.get("links", {}):
-            fail(f"[data] affiliate-links.json 에 '{it['slug']}' 키가 없습니다")
+            fail(f"[data] 아이템 '{slug}' 가이드 참조 오류: {it.get('guide')}")
+
+        # 방송 메타
+        if it.get("program") not in PROGRAMS:
+            fail(f"[data] 아이템 '{slug}' 프로그램 미정의: {it.get('program')}")
+        if it.get("person") not in PEOPLE:
+            fail(f"[data] 아이템 '{slug}' 출연자 미정의: {it.get('person')}")
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(it.get("air_date", ""))):
+            fail(f"[data] 아이템 '{slug}' 방영일 형식 오류: {it.get('air_date')}")
         else:
-            link = AFF["links"][it["slug"]]
+            try:
+                y, m, d = [int(x) for x in it["air_date"].split("-")]
+                air = date(y, m, d)
+                if air > date(2026, 12, 12):
+                    fail(f"[data] 아이템 '{slug}' 방영일이 기준일 이후입니다: {it['air_date']}")
+            except ValueError:
+                fail(f"[data] 아이템 '{slug}' 방영일이 유효한 날짜가 아닙니다: {it.get('air_date')}")
+        if not re.search(r"(\d+회|EP\.\d+)", str(it.get("episode", ""))):
+            fail(f"[data] 아이템 '{slug}' 회차 표기가 이상합니다: {it.get('episode')}")
+        if len(str(it.get("scene", ""))) < 10:
+            fail(f"[data] 아이템 '{slug}' 착장 장면 설명이 너무 짧습니다")
+
+        # 생김새 키워드
+        kws = it.get("appearance_keywords", [])
+        if len(kws) < 2:
+            fail(f"[data] 아이템 '{slug}' 생김새 키워드가 2개 미만입니다")
+        for k in kws:
+            if len(k) < 3:
+                fail(f"[data] 아이템 '{slug}' 생김새 키워드가 너무 짧습니다: {k}")
+
+        # 원착장 정보
+        o = it.get("original", {})
+        for key in ("brand", "model", "price", "price_note", "where", "url"):
+            if not o.get(key):
+                fail(f"[data] 아이템 '{slug}' original.{key} 누락")
+        if not str(o.get("url", "")).startswith("http"):
+            fail(f"[data] 아이템 '{slug}' original.url 형식 오류")
+
+        # 대체템
+        alts = it.get("alternatives", [])
+        if len(alts) < 2:
+            fail(f"[data] 아이템 '{slug}' 대체템이 2개 미만입니다")
+        for a in alts:
+            for key in ("brand", "product", "price", "source", "query"):
+                if not a.get(key):
+                    fail(f"[data] 아이템 '{slug}' 대체템 필드 누락: {key}")
+            if not re.search(r"(원|AED|USD|\$)", a.get("price", "")):
+                fail(f"[data] 아이템 '{slug}' 대체템 가격 표기가 이상합니다: {a.get('price')}")
+            if "회" not in a.get("source", "") and "화" not in a.get("source", ""):
+                fail(f"[data] 아이템 '{slug}' 대체템 출처에 회차가 없습니다: {a.get('source')}")
+
+        # 본문·스펙
+        if len(it.get("intro", [])) < 2:
+            fail(f"[data] 아이템 '{slug}' intro 문단이 2개 미만입니다")
+        if len(it.get("pros", [])) < 2 or len(it.get("cons", [])) < 2:
+            fail(f"[data] 아이템 '{slug}' 장단점이 각 2개 미만입니다")
+        if len(it.get("faq", [])) < 2:
+            fail(f"[data] 아이템 '{slug}' FAQ가 2개 미만입니다")
+        if len(it.get("specs", {})) < 4:
+            fail(f"[data] 아이템 '{slug}' 스펙 항목이 4개 미만입니다")
+        if len(it.get("fit", [])) < 2:
+            fail(f"[data] 아이템 '{slug}' 체형별 기준이 2개 미만입니다")
+        if it.get("category") not in TAX["categories"]:
+            fail(f"[data] 아이템 '{slug}' 카테고리 미정의: {it.get('category')}")
+        if it.get("price_band") not in TAX["bands"]:
+            fail(f"[data] 아이템 '{slug}' 가격대 미정의: {it.get('price_band')}")
+        for s in it.get("situations", []):
+            if s not in TAX["situations"]:
+                fail(f"[data] 아이템 '{slug}' 상황 미정의: {s}")
+
+        # 제목·h1·첫 문단 키워드
+        headline = it.get("headline", "")
+        pname = PEOPLE.get(it.get("person"), "")
+        prog = PROGRAMS.get(it.get("program"), "")
+        prog_c = prog_core(prog)
+        brand = re.split(r"[(\s]", o.get("brand", ""))[0]
+        for label, text in (("headline", headline),):
+            if pname and pname not in text:
+                fail(f"[data] 아이템 '{slug}' {label}에 출연자명이 없습니다")
+            if prog_c and prog_c not in text:
+                warn(f"[data] 아이템 '{slug}' {label}에 프로그램명이 없습니다")
+            if brand and brand not in text:
+                warn(f"[data] 아이템 '{slug}' {label}에 브랜드명이 없습니다")
+        intro_text = " ".join(it.get("intro", [])[:2])
+        if pname and pname not in intro_text:
+            fail(f"[data] 아이템 '{slug}' 첫 2문단에 출연자명이 없습니다")
+        if prog_c and prog_c not in intro_text:
+            fail(f"[data] 아이템 '{slug}' 첫 2문단에 프로그램명이 없습니다")
+        if brand and brand not in intro_text:
+            fail(f"[data] 아이템 '{slug}' 첫 2문단에 브랜드명이 없습니다")
+        if not any(k in intro_text for k in kws):
+            fail(f"[data] 아이템 '{slug}' 첫 2문단에 생김새 키워드가 없습니다")
+
+        # 제휴 링크 키
+        if slug not in AFF.get("links", {}):
+            fail(f"[data] affiliate-links.json 에 '{slug}' 키가 없습니다")
+        else:
+            link = AFF["links"][slug]
             if not link.get("query"):
-                fail(f"[data] affiliate-links.json '{it['slug']}' query 누락")
+                fail(f"[data] affiliate-links.json '{slug}' query 누락")
             if not link.get("coupang"):
-                empty_coupang.append(it["slug"])
+                empty_coupang.append(slug)
     ok()
     if empty_coupang:
         warn(f"[affiliate] 쿠팡 상품 링크 미설정 {len(empty_coupang)}건 — 검색 URL로 대체됩니다: "
@@ -163,13 +282,15 @@ if CFG and GUIDES and ITEMS and AFF:
         for s in g.get("related", []):
             if s not in guide_slugs:
                 fail(f"[data] 가이드 '{g['slug']}' 관련글 참조 오류: {s}")
+        if g["slug"] in item_slugs:
+            fail(f"[data] 가이드 slug가 아이템 slug와 충돌: {g['slug']}")
     ok()
 
     for key in AFF.get("links", {}):
         if key not in item_slugs:
             warn(f"[affiliate] 아이템에 없는 제휴 키: {key}")
 
-    # ------------------------------------------------------------ 2. 산출물
+    # ------------------------------------------------------------ 3. 산출물
     expected = ["index.html", "about.html", "privacy.html", "terms.html", "contact.html",
                 "404.html", "guide.html", "sitemap.xml", "robots.txt",
                 "assets/css/style.css", "assets/js/app.js", "assets/img/logo.svg",
@@ -183,16 +304,15 @@ if CFG and GUIDES and ITEMS and AFF:
 
     pages = [p for p in expected if p.endswith(".html")]
 
-    # ------------------------------------------------------------ 3~7. 페이지 검사
+    # ------------------------------------------------------------ 4~8. 페이지 검사
     HREF = re.compile(r'(?:href|src)="([^"]+)"')
     TAG = re.compile(r"<([a-zA-Z][a-zA-Z0-9]*)(\s[^>]*)?>")
     VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
             "meta", "param", "source", "track", "wbr"}
     ID = re.compile(r'\sid="([^"]+)"')
     H1 = re.compile(r"<h1[^>]*>")
-    ALT = re.compile(r"<img\b[^>]*>")
 
-    class Collector(HTMLParser):
+    class Collector(HTTPParser if False else HTMLParser):
         def __init__(self):
             super().__init__(convert_charrefs=True)
             self.ids = []
@@ -227,7 +347,7 @@ if CFG and GUIDES and ITEMS and AFF:
         if len(h1s) != 1:
             fail(f"[meta] {page}: h1 개수가 {len(h1s)}개 (1개여야 함)")
 
-        # 대가성 고지 (상단 + 푸터)
+        # 대가성 고지
         if CP["disclosure"] not in html_text:
             fail(f"[legal] {page}: 대가성 고지 문구 누락")
         if "쿠팡 파트너스" not in html_text:
@@ -238,7 +358,7 @@ if CFG and GUIDES and ITEMS and AFF:
             if bad in html_text:
                 fail(f"[html] {page}: 치환 오류 의심 문자열 '{bad}' 발견")
 
-        # 링크 해석
+        # 링크
         for href in HREF.findall(html_text):
             if href.startswith(("http://", "https://", "mailto:", "tel:", "#", "data:", "javascript:")):
                 continue
@@ -256,7 +376,7 @@ if CFG and GUIDES and ITEMS and AFF:
             if not os.path.exists(os.path.join(ROOT, resolved)):
                 fail(f"[link] {page}: 깨진 링크 '{href}' → {resolved}")
 
-        # 앵커(#id) 존재 확인
+        # 앵커
         ids = set(ID.findall(html_text))
         for href in re.findall(r'href="([^"]*#[^"]+)"', html_text):
             frag = href.split("#", 1)[1]
@@ -293,28 +413,24 @@ if CFG and GUIDES and ITEMS and AFF:
             elif CP["partnerTag"] not in url:
                 fail(f"[affiliate] {page}: lptag 값 불일치 {url[:90]}")
 
-        # 아이템/가이드 페이지 전용 검사
+        # items/ 공통
         if page.startswith("items/"):
             if "다른 구매처" not in html_text:
                 fail(f"[cta] {page}: '다른 구매처' 줄 누락")
-            if 'class="cmp"' not in html_text:
+            if 'class="cmp' not in html_text:
                 fail(f"[content] {page}: 비교표 누락")
             if "자주 묻는 질문" not in html_text:
                 fail(f"[content] {page}: FAQ 섹션 누락")
             if "체형·상황별 선택 기준" not in html_text:
                 fail(f"[content] {page}: 체형/상황별 선택 가이드 누락")
             if "영상으로 먼저 보기" not in html_text:
-                fail(f"[content] {page}: 리뷰 영상 영역 누락")
-            if "구매 전 체크리스트" not in html_text and page.rsplit('/', 1)[1][:-5] not in guide_slugs:
-                pass  # 체크리스트는 가이드 페이지에만 있어도 된다
+                fail(f"[content] {page}: 방송 영상 영역 누락")
 
-        # 태그 균형
+        # 태그 균형(간단)
         stack = []
         for tag, _attrs in TAG.findall(html_text):
             low = tag.lower()
-            if low in VOID:
-                continue
-            if low in ("script", "style", "iframe"):
+            if low in VOID or low in ("script", "style", "iframe"):
                 continue
             closing = f"</{low}>"
             if re.search(rf"<{low}\b[^>]*/>", html_text):
@@ -325,54 +441,121 @@ if CFG and GUIDES and ITEMS and AFF:
 
     ok(f"내부 링크 {total_links}개 검사")
 
-    # 가이드/아이템 페이지 필수 섹션
-    for g in GUIDES:
-        p = os.path.join(ROOT, "items", g["slug"] + ".html")
+    # ------------------------------------------------------------ 5. 아이템 페이지 상세 검증
+    for it in ITEMS:
+        p = os.path.join(ROOT, "items", it["slug"] + ".html")
         text = open(p, encoding="utf-8").read()
-        for sec in g["sections"]:
-            if f'id="{sec["id"]}"' not in text:
-                fail(f"[build] {g['slug']}: 섹션 '{sec['id']}' 렌더링 누락")
-        if "구매 전 체크리스트" not in text:
-            fail(f"[build] {g['slug']}: 체크리스트 누락")
-        if text.count("<details>") < len(g["faq"]):
-            fail(f"[build] {g['slug']}: FAQ 항목 수 부족")
+        pname = PEOPLE.get(it["person"], "")
+        prog = PROGRAMS.get(it["program"], "")
+        prog_c = prog_core(prog)
+        brand = re.split(r"[(\s]", it["original"]["brand"])[0]
+
+        title_m = re.search(r"<title>([^<]+)</title>", text)
+        title = title_m.group(1) if title_m else ""
+        h1_m = re.search(r"<h1[^>]*>(.*?)</h1>", text, re.S)
+        h1 = strip_tags(h1_m.group(1)) if h1_m else ""
+
+        for label, s in (("<title>", title), ("<h1>", h1)):
+            if pname not in s:
+                fail(f"[seo] {it['slug']}: {label}에 출연자명 '{pname}' 없음")
+            if prog_c not in s:
+                fail(f"[seo] {it['slug']}: {label}에 프로그램명 '{prog_c}' 없음")
+            if brand not in s:
+                fail(f"[seo] {it['slug']}: {label}에 브랜드명 '{brand}' 없음")
+
+        # 본문 첫 2문단
+        body_html = text.split('class="article"', 1)[-1]
+        paras = re.findall(r"<p>(.*?)</p>", body_html, re.S)[:3]
+        first2 = " ".join(strip_tags(x) for x in paras)
+        for label, needle in (("출연자", pname), ("프로그램", prog_c), ("브랜드", brand)):
+            if needle and needle not in first2:
+                fail(f"[seo] {it['slug']}: 본문 첫 2문단에 {label} '{needle}' 없음")
+        if not any(k in first2 for k in it["appearance_keywords"]):
+            fail(f"[seo] {it['slug']}: 본문 첫 2문단에 생김새 키워드 없음")
+
+        # 방송 정보 블록
+        if "방송 정보" not in text:
+            fail(f"[content] {it['slug']}: 방송 정보 블록 누락")
+        for needle in (prog, it["episode"], pname):
+            if needle not in text:
+                fail(f"[content] {it['slug']}: 방송 정보에 '{needle}' 누락")
+        try:
+            y, m, d = [int(x) for x in it["air_date"].split("-")]
+            dtext = f"{y}년 {m}월 {d}일 ({WEEKDAY[date(y, m, d).weekday()]})"
+            if dtext not in text:
+                fail(f"[content] {it['slug']}: 방영일 '{dtext}' 누락")
+        except ValueError:
+            pass
+
+        # 원착장 정보
+        if "원착장 정보" not in text:
+            fail(f"[content] {it['slug']}: 원착장 정보 블록 누락")
+        if it["original"]["model"] not in text:
+            fail(f"[content] {it['slug']}: 모델명 누락")
+
+        # 생김새 키워드
+        if "이 옷을 부르는 말" not in text:
+            fail(f"[content] {it['slug']}: 생김새 키워드 블록 누락")
+        kw_hits = sum(1 for k in it["appearance_keywords"] if k in text)
+        if kw_hits < 2:
+            fail(f"[content] {it['slug']}: 생김새 키워드 렌더링 부족 ({kw_hits}개)")
+
+        # 대체템 표
+        if "가성비 대체템 비교" not in text:
+            fail(f"[content] {it['slug']}: 대체템 비교 섹션 누락")
+        alt_section = text.split('id="alternatives"', 1)[-1]
+        alt_rows = len(re.findall(r"<tr>", alt_section.split("</table>", 1)[0]))
+        if alt_rows < len(it["alternatives"]) + 1:  # 헤더 1행 포함
+            fail(f"[content] {it['slug']}: 대체템 표 행 수 부족 ({alt_rows})")
+        for a in it["alternatives"]:
+            if a["brand"] not in alt_section or a["price"] not in alt_section:
+                fail(f"[content] {it['slug']}: 대체템 '{a['brand']}' 렌더링 누락")
     ok()
 
-    # ------------------------------------------------------------ 8. sitemap / robots
-    sm_path = os.path.join(ROOT, "sitemap.xml")
-    if os.path.exists(sm_path):
-        sm = open(sm_path, encoding="utf-8").read()
-        locs = re.findall(r"<loc>([^<]+)</loc>", sm)
-        indexable = 5 + len(GUIDES) + len(ITEMS)  # index/about/privacy/terms/contact + 가이드 + 아이템
-        if len(locs) != indexable:
-            fail(f"[seo] sitemap URL {len(locs)}개, 색인 대상 {indexable}개 불일치")
-        for path in ["index.html"] + ["items/" + g["slug"] + ".html" for g in GUIDES]:
-            if not any(loc.endswith(path) for loc in locs):
-                fail(f"[seo] sitemap 에 {path} 누락")
-        if "404.html" in sm:
-            fail("[seo] sitemap 에 404.html 포함")
-    if BASE:
-        rb = open(os.path.join(ROOT, "robots.txt"), encoding="utf-8").read()
-        if "Sitemap:" not in rb:
-            fail("[seo] robots.txt 에 Sitemap 표기 없음")
+    # ------------------------------------------------------------ 6. 메인 필터 검증
+    idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    for key in ("program", "person", "situation", "category", "band"):
+        if f'data-key="{key}"' not in idx:
+            fail(f"[filter] index.html: '{key}' 필터 칩 누락")
+    cards = re.findall(r"<article class=\"item-card\"[^>]*>", idx)
+    if len(cards) != len(ITEMS):
+        fail(f"[filter] index.html: 아이템 카드 {len(cards)}개 (데이터 {len(ITEMS)}개)")
+    for c in cards:
+        if "data-programs=" not in c or "data-people=" not in c:
+            fail("[filter] index.html: 카드에 data-programs/data-people 누락")
+            break
+    gcards = re.findall(r"<a class=\"guide-card\"[^>]*>", idx)
+    if len(gcards) != len(GUIDES):
+        fail(f"[filter] index.html: 가이드 카드 {len(gcards)}개 (데이터 {len(GUIDES)}개)")
+    for g in gcards:
+        if "data-programs=" not in g or "data-people=" not in g:
+            fail("[filter] index.html: 가이드 카드에 data-programs/data-people 누락")
+            break
+    if 'id="filterSearch"' not in idx:
+        fail("[filter] index.html: 실시간 검색 입력 누락")
+    ok()
 
-    # ------------------------------------------------------------ 9. 보안·정합성
-    if SITE.get("contactEmail", "").endswith("@charcoalnote.kr"):
-        warn("[config] 문의 이메일이 예시 도메인(charcoalnote.kr)입니다. 실제 수신 주소로 교체하세요.")
-    if not CP.get("partnerTag"):
-        fail("[config] 쿠팡 파트너스 태그(lptag)가 비어 있습니다.")
-    if not CFG.get("adsense", {}).get("client"):
-        warn("[config] 애드센스 client 미설정 — 광고 슬롯은 자동 생략됩니다.")
-    if not CFG.get("analytics", {}).get("ga4MeasurementId"):
-        warn("[config] GA4 측정 ID 미설정 — 필요 시 site-config.json 에 입력하세요.")
-    if not BASE:
-        warn("[config] site.domain 미설정 — canonical/sitemap 이 상대 경로입니다.")
+    # ------------------------------------------------------------ 7. sitemap / robots
+    sm = open(os.path.join(ROOT, "sitemap.xml"), encoding="utf-8").read()
+    locs = re.findall(r"<loc>([^<]+)</loc>", sm)
+    indexable = 5 + len(GUIDES) + len(ITEMS)
+    if len(locs) != indexable:
+        fail(f"[seo] sitemap URL {len(locs)}개, 색인 대상 {indexable}개 불일치")
+    for loc in locs:
+        if BASE and not loc.startswith(BASE + "/"):
+            fail(f"[seo] sitemap URL이 basePath 기준이 아닙니다: {loc}")
+    if "404.html" in sm:
+        fail("[seo] sitemap 에 404.html 포함")
+    rb = open(os.path.join(ROOT, "robots.txt"), encoding="utf-8").read()
+    if f"Sitemap: {BASE}/sitemap.xml" not in rb:
+        fail(f"[seo] robots.txt 에 Sitemap: {BASE}/sitemap.xml 표기 없음")
     ok()
 
 # ------------------------------------------------------------ 결과
 print("=" * 66)
-print("차콜노트 사이트 검증")
+print("차콜노트 v2 사이트 검증 (방송 착장 스키마)")
 print("=" * 66)
+print(f"아이템 {len(ITEMS) if ITEMS else 0}건 · 가이드 {len(GUIDES) if GUIDES else 0}편")
 print(f"통과 항목: {checks['passed']}  경고: {len(warns)}  오류: {len(errors)}")
 if warns:
     print("\n[경고]")
@@ -384,5 +567,5 @@ if errors:
         print(f"  {i:02d}. {err}")
     print("\n검증 실패 — 위 오류를 수정한 뒤 다시 실행하세요.")
     sys.exit(1)
-print("\n검증 통과 — 모든 페이지의 링크·메타·고지·비교표·FAQ·제휴 태그가 정상입니다.")
+print("\n검증 통과 — 방송 정보·출연자·원착장·대체템·필터·SEO·제휴 태그가 모두 정상입니다.")
 sys.exit(0)

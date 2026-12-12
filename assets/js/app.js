@@ -26,16 +26,26 @@
     if (!document.querySelectorAll("[data-card]").length) return;
 
     var cards = Array.prototype.slice.call(document.querySelectorAll("[data-card]"));
-    var state = { situation: "all", category: "all", band: "all", q: "" };
+    var state = { program: "all", person: "all", situation: "all", category: "all", band: "all", q: "" };
+    var ATTR = {
+      program: "data-programs",
+      person: "data-people",
+      situation: "data-situations",
+      category: "data-category",
+      band: "data-band"
+    };
     var summary = document.getElementById("filterSummary");
     var emptyTriggers = document.querySelectorAll("[data-empty-trigger]");
 
     function norm(s) { return (s || "").toLowerCase().replace(/\s+/g, " "); }
 
     function matches(card) {
-      if (state.situation !== "all") {
-        var sit = (card.getAttribute("data-situations") || "").split(" ");
-        if (sit.indexOf(state.situation) === -1) return false;
+      var multi = ["program", "person", "situation"];
+      for (var k = 0; k < multi.length; k++) {
+        var key = multi[k];
+        if (state[key] === "all") continue;
+        var raw = (card.getAttribute(ATTR[key]) || "").split(" ");
+        if (raw.indexOf(state[key]) === -1) return false;
       }
       if (state.category !== "all" && card.getAttribute("data-category") !== state.category) return false;
       if (state.band !== "all" && card.getAttribute("data-band") !== state.band) return false;
@@ -66,9 +76,12 @@
 
       if (summary) {
         var label = [];
-        if (state.situation !== "all") label.push(state.situation);
-        if (state.category !== "all") label.push(state.category);
-        if (state.band !== "all") label.push(state.band);
+        ["program", "person", "situation", "category", "band"].forEach(function (key) {
+          if (state[key] === "all") return;
+          var chip = document.querySelector('.chip[data-key="' + key + '"][data-value="' + state[key] + '"]');
+          var txt = chip ? chip.textContent.replace(/[0-9]+$/, "").trim() : state[key];
+          label.push(txt);
+        });
         summary.innerHTML = "조건에 맞는 콘텐츠 <b>" + shown + "개</b>" +
           (state.q ? " · 검색어 “" + escapeHtml(state.q) + "”" : "") +
           (label.length ? " · " + label.join(" / ") : "") +
@@ -80,7 +93,7 @@
       document.querySelectorAll("[data-count-for]").forEach(function (el) {
         var key = el.getAttribute("data-count-for");
         var val = el.getAttribute("data-count-value");
-        var attr = key === "situation" ? "data-situations" : "data-" + key;
+        var attr = ATTR[key] || ("data-" + key);
         var n = val === "all" ? cards.length : cards.filter(function (c) {
           var raw = c.getAttribute(attr) || "";
           return raw.split(" ").indexOf(val) !== -1;
@@ -96,7 +109,7 @@
     }
 
     function resetAll() {
-      state = { situation: "all", category: "all", band: "all", q: "" };
+      state = { program: "all", person: "all", situation: "all", category: "all", band: "all", q: "" };
       document.querySelectorAll(".chip[data-key]").forEach(function (c) {
         c.setAttribute("aria-pressed", c.getAttribute("data-value") === "all" ? "true" : "false");
       });
