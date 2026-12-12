@@ -168,6 +168,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
 .btn-ghost:hover { background: rgba(255, 255, 255, .14); }
 .btn-outline { background: #fff; color: var(--navy); border-color: var(--line-2); }
 .btn-outline:hover { border-color: var(--navy); }
+/* 네이버 쇼핑 커넥트 제휴 버튼 (naver 값이 설정된 아이템에만 렌더링) */
+.btn-naver { background: #067f3f; color: #fff; box-shadow: 0 10px 22px -14px rgba(6, 127, 63, .9); }
+.btn-naver:hover { background: #056334; }
+.cta-box .btn + .btn, .side-cta .btn + .btn { margin-top: 8px; }
 .btn-block { width: 100%; }
 .btn .arrow { font-size: 13px; opacity: .8; }
 

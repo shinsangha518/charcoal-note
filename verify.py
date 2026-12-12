@@ -15,6 +15,8 @@ build.py 실행 후 다음을 검사한다.
  8. 메인 필터(프로그램/출연자/상황/분류/가격) 카드 속성과 칩
  9. sitemap·robots가 site.domain+basePath 절대 URL 기준인지
 10. 쿠팡 링크 lptag 적용 여부
+11. 네이버 쇼핑 커넥트 — affiliate-links.json 의 naver 필드, 값이 있을 때만 제휴 버튼 렌더링, sponsored/nofollow 표기,
+    대가성 고지가 쿠팡 파트너스+네이버 쇼핑 커넥트를 모두 포괄하는지
 
 통과 시 exit 0, 실패 시 exit 1. 경고(WARN)는 실패로 보지 않는다.
 """
@@ -79,6 +81,7 @@ AFF = load("affiliate-links.json")
 if CFG and GUIDES and ITEMS and AFF:
     SITE = CFG["site"]
     CP = CFG["coupang"]
+    NAVER = CFG.get("naver", {}) or {}
     TAX = CFG["taxonomy"]
     PROGRAMS = TAX["programs"]
     PEOPLE = TAX["people"]
@@ -99,6 +102,14 @@ if CFG and GUIDES and ITEMS and AFF:
         fail("[config] taxonomy.programs 가 부족합니다")
     if "people" not in TAX or len(TAX["people"]) < 10:
         fail("[config] taxonomy.people 이 부족합니다")
+    if not NAVER.get("program"):
+        fail("[config] naver.program 이 없습니다")
+    if not NAVER.get("buttonLabel"):
+        fail("[config] naver.buttonLabel 이 없습니다")
+    if not NAVER.get("disclosure") or "수수료" not in NAVER.get("disclosure", ""):
+        fail("[config] naver.disclosure 대가성 문구가 없습니다")
+    if "미운 우리새끼" in SITE.get("description", ""):
+        fail("[typo] site.description 의 '미운 우리 새끼' 띄어쓰기가 잘못되었습니다")
     ok()
 
     # ------------------------------------------------------------ 1. 가이드 스키마
@@ -150,6 +161,7 @@ if CFG and GUIDES and ITEMS and AFF:
     # ------------------------------------------------------------ 2. 아이템 스키마
     item_slugs = set()
     empty_coupang = []
+    naver_filled = []
     for it in ITEMS:
         req = ["slug", "name", "headline", "brand_examples", "category", "price_band",
                "price_note", "situations", "summary_line", "tags", "intro", "specs",
@@ -270,10 +282,22 @@ if CFG and GUIDES and ITEMS and AFF:
                 fail(f"[data] affiliate-links.json '{slug}' query 누락")
             if not link.get("coupang"):
                 empty_coupang.append(slug)
+            if "naver" not in link:
+                fail(f"[data] affiliate-links.json '{slug}' naver 필드 누락 (값이 없으면 빈 문자열)")
+            else:
+                nv = str(link.get("naver") or "").strip()
+                if nv:
+                    naver_filled.append(slug)
+                    if not nv.startswith("https://"):
+                        fail(f"[data] affiliate-links.json '{slug}' naver 링크 형식 오류: {nv}")
+                    elif "naver." not in nv:
+                        fail(f"[data] affiliate-links.json '{slug}' naver 링크가 네이버 주소가 아닙니다: {nv}")
     ok()
     if empty_coupang:
         warn(f"[affiliate] 쿠팡 상품 링크 미설정 {len(empty_coupang)}건 — 검색 URL로 대체됩니다: "
              + ", ".join(empty_coupang[:4]) + (" 외" if len(empty_coupang) > 4 else ""))
+    if not naver_filled:
+        warn(f"[affiliate] 네이버 쇼핑 커넥트 링크가 아직 비어 있습니다(아이템 {len(ITEMS)}건 모두 빈 문자열) — 값을 채우면 아이템 페이지에 버튼이 생성됩니다")
 
     for g in GUIDES:
         for s in g.get("items", []):
@@ -352,11 +376,17 @@ if CFG and GUIDES and ITEMS and AFF:
             fail(f"[legal] {page}: 대가성 고지 문구 누락")
         if "쿠팡 파트너스" not in html_text:
             fail(f"[legal] {page}: 쿠팡 파트너스 표기 누락")
+        if NAVER.get("disclosure") and NAVER["disclosure"] not in html_text:
+            fail(f"[legal] {page}: 네이버 쇼핑 커넥트 대가성 고지 문구 누락")
+        if NAVER.get("program", "네이버 쇼핑 커넥트") not in html_text:
+            fail(f"[legal] {page}: 네이버 쇼핑 커넥트 표기 누락")
 
         # 금지 문자열
         for bad in ("None", "undefined", "NaN"):
             if bad in html_text:
                 fail(f"[html] {page}: 치환 오류 의심 문자열 '{bad}' 발견")
+        if "미운 우리새끼" in html_text:
+            fail(f"[typo] {page}: '미운 우리 새끼' 띄어쓰기 오류")
 
         # 링크
         for href in HREF.findall(html_text):
@@ -510,6 +540,23 @@ if CFG and GUIDES and ITEMS and AFF:
         for a in it["alternatives"]:
             if a["brand"] not in alt_section or a["price"] not in alt_section:
                 fail(f"[content] {it['slug']}: 대체템 '{a['brand']}' 렌더링 누락")
+
+        # 네이버 쇼핑 커넥트 버튼 — naver 값이 있을 때만 생기고, 없으면 빈 버튼이 뜨지 않아야 한다
+        nv = str((AFF["links"].get(it["slug"], {}) or {}).get("naver") or "").strip()
+        nv_label = NAVER.get("buttonLabel", "네이버 쇼핑에서 보기")
+        shown = text.count(nv_label)
+        if nv:
+            if shown < 1:
+                fail(f"[cta] {it['slug']}: naver 값이 있는데 '{nv_label}' 버튼이 없습니다")
+            targets = (nv, nv.replace("&", "&amp;"))
+            anchors = [a for a in re.findall(r"<a\b[^>]*>", text) if any(f'href="{t}"' in a for t in targets)]
+            if not anchors:
+                fail(f"[cta] {it['slug']}: naver 링크 앵커를 찾지 못했습니다")
+            for a_tag in anchors:
+                if 'rel="noopener sponsored nofollow"' not in a_tag:
+                    fail(f"[cta] {it['slug']}: 네이버 제휴 링크에 sponsored/nofollow 표기 누락")
+        elif shown:
+            fail(f"[cta] {it['slug']}: naver 값이 비었는데 네이버 버튼이 {shown}개 렌더링됨")
     ok()
 
     # ------------------------------------------------------------ 6. 메인 필터 검증

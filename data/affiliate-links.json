@@ -1,7 +1,7 @@
 {
  "meta": {
   "updated": "2026-12-12",
-  "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
+  "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. naver 값이 채워지면 아이템 페이지 구매 영역에 '네이버 쇼핑에서 보기' 제휴 버튼이 자동 생성되고, 비어 있으면 버튼을 숨깁니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
  },
  "fallback": {
   "coupangSearch": "https://www.coupang.com/np/search?q={q}"
@@ -10,90 +10,105 @@
   "dod-paisley-patchwork-padding": {
    "query": "디오디 페이즐리 패치워크 리버시블 패딩 자켓 BLUE",
    "coupang": "",
+   "naver": "",
    "official": "https://www.musinsa.com/products/7343381",
    "note": "무신사 판매가 319,000원, 8% 할인 적용 시 293,950원 (2026-12-12 확인)"
   },
   "kamiya-bandana-down-vest": {
    "query": "카미야 OG 반다나 디스차지 다운 베스트 INDIGO",
    "coupang": "",
+   "naver": "",
    "official": "https://fetching.co.kr/product/62798776/OG%20%EB%B0%98%EB%8B%A4%EB%82%98%20%EB%94%94%EC%8A%A4%EC%B0%A8%EC%A7%80%20%EB%8B%A4%EC%9A%B4%20%EB%B2%A0%EC%8A%A4%ED%8A%B8",
    "note": "톺톺·페칭 1,920,000~2,233,000원(할인 2,009,800원), 일본 공식몰 ¥143,000 (2026-12-12 확인)"
   },
   "leathery-hairy-stripe-knit": {
    "query": "레더리 로고 헤어리 스트라이프 니트 BROWN",
    "coupang": "",
+   "naver": "",
    "official": "https://www.musinsa.com/products/5498224",
    "note": "무신사 GREY 기준 72,000원(36% 할인 46,080원), 색상별 가격·재고 차이 (2026-12-12 확인)"
   },
   "recto-pocket-crop-jacket": {
    "query": "렉토 Pocket Detail Crop Jacket Black",
    "coupang": "",
+   "naver": "",
    "official": "https://recto.co/product/pocket-detail-crop-jacket-black",
    "note": "렉토 공식몰 495,000원 (해외 표기 405 USD, 2026-12-12 확인)"
   },
   "liberclassy-chenille-blue-shirt": {
    "query": "리버클래시 LMW31803 블루 롱 셔닐 포켓 디테일 셔츠",
    "coupang": "",
+   "naver": "",
    "official": "https://www.musinsa.com/search/musinsa/integration?q=%EB%A6%AC%EB%B2%84%ED%81%B4%EB%9E%98%EC%8B%9C%20LMW31803",
    "note": "톺톺·브랜드 판매가 196,000원 (2026-12 확인)"
   },
   "willy-chavarria-bad-boy-jean": {
    "query": "윌리 차바리아 BAD BOY JEAN Dark Blue Denim",
    "coupang": "",
+   "naver": "",
    "official": "https://www.willychavarria.com/products/bad-boy-jean-dark-blue-denim",
    "note": "공식몰 $690 (2026-12-12 확인, 환율에 따라 변동)"
   },
   "wetheroad-vintage-volume-derby": {
    "query": "위더로드 WTRD1136 시프 샌딩 빈티지 볼륨 더비슈즈 그레이",
    "coupang": "",
+   "naver": "",
    "official": "https://wetheroad.com/product/wtrd1137-%EC%8B%9C%ED%94%84-%EC%83%8C%EB%94%A9-%EB%B9%88%ED%8B%B0%EC%A7%80-%EB%B3%BC%EB%A5%A8-%EB%8D%94%EB%B9%84%EC%8A%88%EC%A6%88-%EB%B8%8C%EB%9D%BC%EC%9A%B4/465/",
    "note": "소비자가 179,000원, 공식몰 색상별 할인(브라운 WTRD1137 71,600원 확인) / 2026-12-12"
   },
   "lmood-mtt-tweed-blouson-moss": {
    "query": "엘무드 MTT 코튼 트위드 블루종 자켓 모스그린",
    "coupang": "",
+   "naver": "",
    "official": "https://www.musinsa.com/products/4705515",
    "note": "무신사 330,000원, 10% 할인 297,000원 (무신사단독) / 2026-12-12 확인"
   },
   "not4nerd-dyed-stripe-denim-jacket": {
    "query": "낫포너드 Dyed Stripe Raw Cut Denim Jacket Black",
    "coupang": "",
+   "naver": "",
    "official": "https://not4nerd.net/product/dyed-stripe-raw-cut-stripe-denim-jacket-black/2605/?item_code=P0000DWF000C",
    "note": "브랜드 공식몰 154,000원 → 58,500원 (2026-12-12 확인)"
   },
   "woodman-dyeing-herringbone-blouson": {
    "query": "우드먼 다잉 헤링본 블루종 자켓 딥 퍼플",
    "coupang": "",
+   "naver": "",
    "official": "https://www.musinsa.com/products/7868987",
    "note": "무신사 319,000원 (2026-12-12 확인)"
   },
   "nalc-inverness-tweed-coat": {
    "query": "날씨 인버네스 울 트위드 쇼트 코트 Milky Way",
    "coupang": "",
+   "naver": "",
    "official": "https://www.nalc.co.kr/OUTER_NALC_ONLINESHOP/?idx=77",
    "note": "공식몰 326,000원 → 277,100원 (2026-12-12 확인)"
   },
   "grds-tote-bag-01": {
    "query": "그라더스 tote bag 01 leather oilskin black",
    "coupang": "",
+   "naver": "",
    "official": "https://grds.com/product/tote-bag-01-leather-oilskin-black/2209/",
    "note": "공식몰 450,000원, 현재 품절 (2026-12-12 확인)"
   },
   "gentle-monster-atomic-02": {
    "query": "젠틀몬스터 아토믹 02 실버",
    "coupang": "",
+   "naver": "",
    "official": "https://www.gentlemonster.com/kr/ko/item/SDFZSB9SO5A6/atomic02",
    "note": "공식몰 360,000원, 재입고 예정 (2026-12-12 확인)"
   },
   "jacquemus-nike-track-jacket": {
    "query": "자크뮈스 x 나이키 트랙 자켓 유니버시티 레드",
    "coupang": "",
+   "naver": "",
    "official": "https://www.jacquemus.ae/en/the-jacquemus%2Bnike-track-jacket/245CO053-2084-480.html",
    "note": "자크뮈스 UAE 공식몰 1,200 AED → 600 AED, 현재 품절 (2026-12-12 확인)"
   },
   "beyond-closet-fluid-red-check-shirt": {
    "query": "비욘드클로젯 플루이드 레드 체크 셔츠",
    "coupang": "",
+   "naver": "",
    "official": "https://www.musinsa.com/search/musinsa/integration?q=%EB%B9%84%EC%9A%98%EB%93%9C%ED%81%B4%EB%A1%9C%EC%A0%AF%20%ED%94%8C%EB%A3%A8%EC%9D%B4%EB%93%9C%20%EB%A0%88%EB%93%9C%20%EC%B2%B4%ED%81%AC%20%EC%85%94%EC%B8%A0",
    "note": "무신사·29CM 공식스토어 정가 108,000원 (2026-11-03 확인, 변동 가능)"
   }

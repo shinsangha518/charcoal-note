@@ -72,10 +72,17 @@
     }
   },
   "coupang": {
+    "program": "쿠팡 파트너스",
     "partnerTag": "AF9036274",
     "disclosure": "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
     "searchUrlTemplate": "https://www.coupang.com/np/search?q={q}",
     "shortLinkHost": "link.coupang.com"
+  },
+  "naver": {
+    "program": "네이버 쇼핑 커넥트",
+    "buttonLabel": "네이버 쇼핑에서 보기",
+    "disclosure": "네이버 쇼핑 커넥트 활동의 일환으로도 일정액의 수수료를 제공받습니다.",
+    "note": "아이템별 data/affiliate-links.json 의 naver 값이 채워진 경우에만 구매 영역에 '네이버 쇼핑에서 보기' 버튼이 자동 생성됩니다. 값이 비면 버튼을 렌더링하지 않습니다."
   },
   "shops": {
     "official": {

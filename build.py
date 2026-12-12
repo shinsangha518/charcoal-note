@@ -49,6 +49,11 @@ SITE = CFG["site"]
 TAX = CFG["taxonomy"]
 CP = CFG["coupang"]
 SHOPS = CFG.get("shops", {})
+NAVER = CFG.get("naver", {}) or {}
+CP_NAME = CP.get("program", "쿠팡 파트너스")
+NAVER_NAME = NAVER.get("program", "네이버 쇼핑 커넥트")
+NAVER_LABEL = NAVER.get("buttonLabel", "네이버 쇼핑에서 보기")
+NAVER_DISCLOSURE = NAVER.get("disclosure", "네이버 쇼핑 커넥트 활동의 일환으로도 일정액의 수수료를 제공받습니다.")
 PROGRAMS = TAX["programs"]
 PEOPLE = TAX["people"]
 BASE = (SITE.get("domain", "").rstrip("/") + SITE.get("basePath", "").rstrip("/")).strip()
@@ -169,12 +174,29 @@ def alt_shops_html(slug, fallback_query=None, dark=False):
             + '<span class="sep">·</span>'.join(parts) + "</p>")
 
 
+def naver_url(slug):
+    """아이템별 네이버 쇼핑 커넥트 제휴 링크 (없으면 빈 문자열) — 버튼 렌더링 판단에만 쓴다."""
+    return (AFF["links"].get(slug, {}).get("naver") or "").strip()
+
+
+def naver_button(slug, block=True, label=None):
+    """data/affiliate-links.json 의 naver 값이 채워진 경우에만 '네이버 쇼핑에서 보기' 제휴 버튼을 만든다."""
+    url = naver_url(slug)
+    if not url:
+        return ""
+    cls = "btn btn-naver" + (" btn-block" if block else "")
+    return (
+        f'<a class="{cls}" href="{e(url)}" target="_blank" rel="noopener sponsored nofollow">'
+        f'{e(label or NAVER_LABEL)} <span class="arrow">→</span></a>'
+    )
+
+
 def disclosure_html(dark=True):
     return (
         '<div class="disclosure" role="note">'
         "<strong>대가성 고지</strong> · " + e(CP["disclosure"]) +
-        " 쿠팡 파트너스 링크를 통해 구매가 이루어질 경우 일정액의 수수료를 받을 수 있으며, "
-        "구매 가격에는 영향을 주지 않습니다."
+        " " + e(NAVER_DISCLOSURE) +
+        " " + e(CP_NAME) + "·" + e(NAVER_NAME) + " 등 제휴 링크를 통한 구매 가격에는 영향을 주지 않습니다."
         "</div>"
     )
 
@@ -263,7 +285,7 @@ def head(title, desc, path, root, current="", jsonld=None, keywords="", noindex=
 def notice_bar(root=""):
     return (
         '<div class="notice-bar"><div class="wrap"><span class="dot" aria-hidden="true"></span>'
-        "<p>이 사이트의 상품 링크는 쿠팡 파트너스 등 제휴 활동의 일환으로, 구매 시 일정액의 수수료를 제공받습니다. "
+        f"<p>이 사이트의 상품 링크는 {e(CP_NAME)}·{e(NAVER_NAME)} 등 제휴 활동의 일환으로, 구매 시 일정액의 수수료를 제공받습니다. "
         f'<a href="{e(root)}about.html#policy">수익화·검수 원칙 보기</a></p></div></div>'
     )
 
@@ -473,7 +495,7 @@ def index_page():
   <div class="wrap">
     <span class="eyebrow">BROADCAST OUTFIT · 3040 MEN</span>
     <h1>방송에 나온 그 옷,<br><em>출연자·브랜드·가격</em>으로 찾습니다</h1>
-    <p class="lede">나 혼자 산다·전지적 참견 시점·놀면 뭐하니·런닝맨·미운 우리새끼·놀라운 토요일·핑계고에 나온 3040 남성 출연자의 착장을 프로그램·회차·방영일·브랜드·모델명·확인 판매가로 정리했습니다. 원착장이 비싸거나 품절이면, 같은 방송에 나온 가성비 대체템을 함께 비교합니다.</p>
+    <p class="lede">나 혼자 산다·전지적 참견 시점·놀면 뭐하니·런닝맨·미운 우리 새끼·놀라운 토요일·핑계고에 나온 3040 남성 출연자의 착장을 프로그램·회차·방영일·브랜드·모델명·확인 판매가로 정리했습니다. 원착장이 비싸거나 품절이면, 같은 방송에 나온 가성비 대체템을 함께 비교합니다.</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="{e('items/' + feat_item['slug'] + '.html')}">이번 주 화제 착장: 전현무 파란 패딩 <span class="arrow">→</span></a>
       <a class="btn btn-ghost" href="#items">착장 아이템 {len(ITEMS)}개 보기</a>
@@ -812,7 +834,7 @@ def guide_page(g):
         <ol>{toc}</ol>
         <div class="side-cta">
           <a class="btn btn-primary btn-block" href="{e(cta_url)}" target="_blank" rel="noopener sponsored nofollow">첫 번째 아이템 가격 보기</a>
-          <p class="side-note">쿠팡 파트너스 링크 · 구매 가격에는 영향이 없습니다.</p>
+          <p class="side-note">{e(CP_NAME)}·{e(NAVER_NAME)} 링크 · 구매 가격에는 영향이 없습니다.</p>
         </div>
       </div>
     </aside>
@@ -991,8 +1013,9 @@ def item_page(it):
         <h3>{e(it['name'])} — 오늘 가격 확인</h3>
         <p>{e(it['summary_line'])} 원착장 확인가는 {e(it['original']['price'])}이며, 현재 가격은 판매처에 따라 다릅니다.</p>
         <a class="btn btn-primary btn-block" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow">쿠팡에서 가격 확인 <span class="arrow">→</span></a>
+        {naver_button(it['slug'])}
         {alt_shops_html(it['slug'], it['name'])}
-        <p class="price-note">쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받을 수 있으며, 구매 가격에는 영향이 없습니다.</p>
+        <p class="price-note">{e(CP_NAME)}·{e(NAVER_NAME)} 활동의 일환으로 일정액의 수수료를 받을 수 있으며, 구매 가격에는 영향이 없습니다.</p>
       </div>
 
       {intro}
@@ -1050,7 +1073,8 @@ def item_page(it):
         </ol>
         <div class="side-cta">
           <a class="btn btn-primary btn-block" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow">가격 확인</a>
-          <p class="side-note">쿠팡 파트너스 링크 · 구매 가격에는 영향이 없습니다.</p>
+          {naver_button(it['slug'])}
+          <p class="side-note">{e(CP_NAME)}·{e(NAVER_NAME)} 링크 · 구매 가격에는 영향이 없습니다.</p>
         </div>
       </div>
     </aside>
@@ -1154,7 +1178,8 @@ def about_page():
     </div>
 
     <h2 id="policy">수익화·검수 원칙</h2>
-    <p>이 사이트는 두 가지 방식으로 운영됩니다. 첫째, 쿠팡 파트너스 등 제휴 마케팅입니다. 상품 링크를 통해 구매가 이루어지면 구매처로부터 일정액의 수수료를 받습니다. 이 수수료는 구매 가격에 영향을 주지 않으며, 순위나 평가를 바꾸지 않습니다. 둘째, 구글 애드센스를 통한 디스플레이 광고입니다. 광고는 콘텐츠와 분리되어 표시되며, 광고주가 콘텐츠 내용에 관여하지 않습니다.</p>
+    <p>이 사이트는 두 가지 방식으로 운영됩니다. 첫째, 쿠팡 파트너스·네이버 쇼핑 커넥트 등 제휴 마케팅입니다. 상품 링크를 통해 구매가 이루어지면 구매처로부터 일정액의 수수료를 받습니다. 이 수수료는 구매 가격에 영향을 주지 않으며, 순위나 평가를 바꾸지 않습니다. 둘째, 구글 애드센스를 통한 디스플레이 광고입니다. 광고는 콘텐츠와 분리되어 표시되며, 광고주가 콘텐츠 내용에 관여하지 않습니다.</p>
+    <p>제휴 링크는 쿠팡과 네이버 쇼핑 어느 쪽으로 연결되든 같은 기준으로 표기합니다. 아이템별로 제휴 링크가 설정된 경우에만 해당 구매 버튼을 노출하며, 설정되지 않은 구매처는 검색 링크로만 안내합니다.</p>
     <p>모든 제휴 링크에는 대가성 고지 문구를 페이지 상단과 하단에 표시합니다. 방송·가격 정보는 공개된 자료와 판매처 표기를 바탕으로 정리하며, 오류를 발견하면 문의를 통해 알려 주시면 확인 후 수정합니다.</p>
 
     <h2>콘텐츠 제작 방식</h2>
@@ -1206,8 +1231,9 @@ def privacy_page():
     </ul>
     <p>본 사이트는 이용자의 동의 없이 민감한 개인정보를 광고 사업자에게 제공하지 않습니다.</p>
 
-    <h2>4. 제휴 마케팅(쿠팡 파트너스)</h2>
+    <h2>4. 제휴 마케팅(쿠팡 파트너스·네이버 쇼핑 커넥트)</h2>
     <p>본 사이트의 일부 링크는 쿠팡 파트너스 활동의 일환으로, 링크를 통해 구매가 이루어지면 운영자가 일정액의 수수료를 받습니다. 제휴 링크를 클릭하면 쿠팡의 쿠키가 설정될 수 있으며, 해당 쿠키는 쿠팡의 개인정보처리방침에 따라 처리됩니다.</p>
+    <p>네이버 쇼핑 커넥트 활동의 일환으로 제공되는 링크도 같습니다. 해당 링크를 클릭하면 네이버의 쿠키가 설정될 수 있으며, 쿠키는 네이버의 개인정보처리방침에 따라 처리됩니다.</p>
 
     <h2>5. 접속 통계 도구</h2>
     <p>방문 통계를 위해 구글 애널리틱스(GA4)를 사용할 수 있습니다. 이 도구는 쿠키를 통해 익명화된 이용 정보를 수집하며, 개인을 식별하는 정보는 수집하지 않습니다. 통계 수집을 원하지 않으시면 <a href="https://tools.google.com/dlpage/gaoptout?hl=ko" target="_blank" rel="noopener nofollow">구글 애널리틱스 차단</a> 브라우저 부가기능을 설치하실 수 있습니다.</p>
@@ -1252,7 +1278,7 @@ def terms_page():
     <p>방송 정보·가격·재고·스펙은 작성 시점의 공개 정보를 바탕으로 하며, 이후 변경될 수 있습니다. 사이트는 표기된 가격과 실제 판매 가격의 차이에 대해 책임지지 않습니다. 방송 착용 사실은 브랜드·소속사의 공식 확인 전까지 ‘방송 화면 대조’ 기준입니다.</p>
 
     <h2>제3조 (제휴 마케팅 고지)</h2>
-    <p>사이트는 쿠팡 파트너스 등 제휴 마케팅 프로그램에 참여합니다. 제휴 링크를 통해 상품을 구매하시면 사이트 운영자가 구매처로부터 일정액의 수수료를 지급받을 수 있습니다. 이는 구매 가격에 영향을 주지 않습니다.</p>
+    <p>사이트는 쿠팡 파트너스·네이버 쇼핑 커넥트 등 제휴 마케팅 프로그램에 참여합니다. 제휴 링크를 통해 상품을 구매하시면 사이트 운영자가 구매처로부터 일정액의 수수료를 지급받을 수 있습니다. 이는 구매 가격에 영향을 주지 않습니다.</p>
     <p>사이트는 제휴 수수료를 이유로 특정 상품의 평가를 높이거나 순위를 조정하지 않습니다.</p>
 
     <h2>제4조 (지식재산권)</h2>
