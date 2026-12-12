@@ -1,10 +1,10 @@
-# 차콜노트 (CHARCOAL NOTE) v2
+# 차콜노트 (CHARCOAL NOTE) v4
 
 방송·유튜브에 나온 **3040 남자 출연자의 착장 아이템**을 프로그램·회차·방영일·출연자·브랜드·모델명·확인 판매가로 정리하는 정적 사이트입니다.
-원착장이 비싸거나 품절이면 같은 방송에 나온 **가성비 대체템**을 같은 표에서 비교합니다.
+방송 원착장을 확인하고, 다른 방송이나 비슷한 스타일의 **가격 부담 적은 대체 상품**까지 같은 표에서 비교합니다.
 
-- 콘텐츠: 프로그램별 가이드 6편 · 착장 아이템 15개
-- 페이지: HTML 28개 + sitemap.xml · robots.txt (빌드 산출물 30개 파일)
+- 콘텐츠: 착장 아이템 15개 · 프로그램별 가이드 6편 · 주제별 착장 모음(허브) 4개
+- 페이지: HTML 32개 + sitemap.xml · robots.txt · IndexNow 키 파일 (빌드 산출물 35개 파일)
 - 기준 URL: `https://shinsangha518.github.io/charcoal-note/`
 - 의존성: 없음 (외부 폰트·이미지·스크립트 0, 애드센스·GA4는 ID 입력 시에만 삽입)
 - 모든 내부 링크는 상대 경로 → GitHub Pages 프로젝트 경로(`/charcoal-note/`)에서 그대로 동작합니다.
@@ -15,14 +15,16 @@
 mens3040-curation/
 ├─ index.html            # 메인 (프로그램·출연자·상황·분류·가격 필터 + 검색)
 ├─ items/                # 가이드 6편 + 착장 아이템 15개 (정적 HTML)
+├─ hubs/                 # 주제별 착장 모음 4개 (전현무·나 혼자 산다·20만 원 이하·겨울 아우터)
 ├─ about.html privacy.html terms.html contact.html 404.html
 ├─ guide.html            # 예전 ?slug= 주소 → items/{slug}.html 리다이렉트
 ├─ sitemap.xml robots.txt
-├─ assets/  css/style.css · js/app.js · img/*.svg(로고·아이콘·OG)
+├─ assets/  css/style.css · js/app.js · js/main.js · img/*.svg(로고·아이콘·OG) · items/*.jpg(제품 사진)
 ├─ data/
 │  ├─ site-config.json   # 사이트명·도메인·basePath·문의·애드센스·GA4·taxonomy(프로그램/출연자/분류/가격대)
 │  ├─ guides.json        # 프로그램별 가이드 본문 (섹션·비교표·체크리스트·FAQ)
 │  ├─ items.json         # 방송 정보·원착장 스펙·생김새 키워드·대체템·장단점·체형 기준·FAQ
+│  ├─ hubs.json          # 정적 허브 페이지 정의(대상·제목·소개·FAQ)
 │  └─ affiliate-links.json  # 제품별 쿠팡/공식/네이버/무신사 링크
 ├─ build.py              # HTML 생성기 (빌드 전 잔여 items/*.html 정리)
 └─ verify.py             # 방송 스키마·SEO·링크·고지·제휴태그 검증기

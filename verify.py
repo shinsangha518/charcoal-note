@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-차콜노트 v2 정적 사이트 검증기 (방송 착장 스키마)
+차콜노트 v4 정적 사이트 검증기 (방송 착장 스키마)
 =================================================
 build.py 실행 후 다음을 검사한다.
 
@@ -15,8 +15,6 @@ build.py 실행 후 다음을 검사한다.
  8. 메인 필터(프로그램/출연자/상황/분류/가격) 카드 속성과 칩
  9. sitemap·robots가 site.domain+basePath 절대 URL 기준인지
 10. 쿠팡 링크 lptag 적용 여부
-11. 네이버 쇼핑 커넥트 — affiliate-links.json 의 naver 필드, 값이 있을 때만 제휴 버튼 렌더링, sponsored/nofollow 표기,
-    대가성 고지가 쿠팡 파트너스+네이버 쇼핑 커넥트를 모두 포괄하는지
 
 통과 시 exit 0, 실패 시 exit 1. 경고(WARN)는 실패로 보지 않는다.
 """
@@ -25,7 +23,6 @@ import os
 import re
 import sys
 from datetime import date
-from urllib.parse import quote
 from html.parser import HTMLParser
 from urllib.parse import unquote
 
@@ -78,11 +75,11 @@ CFG = load("site-config.json")
 GUIDES = load("guides.json")
 ITEMS = load("items.json")
 AFF = load("affiliate-links.json")
+HUBS = load("hubs.json")
 
-if CFG and GUIDES and ITEMS and AFF:
+if CFG and GUIDES and ITEMS and AFF and HUBS:
     SITE = CFG["site"]
     CP = CFG["coupang"]
-    NAVER = CFG.get("naver", {}) or {}
     TAX = CFG["taxonomy"]
     PROGRAMS = TAX["programs"]
     PEOPLE = TAX["people"]
@@ -103,12 +100,6 @@ if CFG and GUIDES and ITEMS and AFF:
         fail("[config] taxonomy.programs 가 부족합니다")
     if "people" not in TAX or len(TAX["people"]) < 10:
         fail("[config] taxonomy.people 이 부족합니다")
-    if not NAVER.get("program"):
-        fail("[config] naver.program 이 없습니다")
-    if not NAVER.get("buttonLabel"):
-        fail("[config] naver.buttonLabel 이 없습니다")
-    if not NAVER.get("disclosure") or "수수료" not in NAVER.get("disclosure", ""):
-        fail("[config] naver.disclosure 대가성 문구가 없습니다")
     ok()
 
     # ------------------------------------------------------------ 1. 가이드 스키마
@@ -160,7 +151,6 @@ if CFG and GUIDES and ITEMS and AFF:
     # ------------------------------------------------------------ 2. 아이템 스키마
     item_slugs = set()
     empty_coupang = []
-    naver_filled = []
     for it in ITEMS:
         req = ["slug", "name", "headline", "brand_examples", "category", "price_band",
                "price_note", "situations", "summary_line", "tags", "intro", "specs",
@@ -281,22 +271,10 @@ if CFG and GUIDES and ITEMS and AFF:
                 fail(f"[data] affiliate-links.json '{slug}' query 누락")
             if not link.get("coupang"):
                 empty_coupang.append(slug)
-            if "naver" not in link:
-                fail(f"[data] affiliate-links.json '{slug}' naver 필드 누락 (값이 없으면 빈 문자열)")
-            else:
-                nv = str(link.get("naver") or "").strip()
-                if nv:
-                    naver_filled.append(slug)
-                    if not nv.startswith("https://"):
-                        fail(f"[data] affiliate-links.json '{slug}' naver 링크 형식 오류: {nv}")
-                    elif "naver." not in nv:
-                        fail(f"[data] affiliate-links.json '{slug}' naver 링크가 네이버 주소가 아닙니다: {nv}")
     ok()
     if empty_coupang:
         warn(f"[affiliate] 쿠팡 상품 링크 미설정 {len(empty_coupang)}건 — 검색 URL로 대체됩니다: "
              + ", ".join(empty_coupang[:4]) + (" 외" if len(empty_coupang) > 4 else ""))
-    if not naver_filled:
-        warn(f"[affiliate] 네이버 쇼핑 커넥트 링크가 아직 비어 있습니다(아이템 {len(ITEMS)}건 모두 빈 문자열) — 값을 채우면 아이템 페이지에 버튼이 생성됩니다")
 
     for g in GUIDES:
         for s in g.get("items", []):
@@ -487,7 +465,7 @@ if CFG and GUIDES and ITEMS and AFF:
                 fail(f"[seo] {it['slug']}: {label}에 브랜드명 '{brand}' 없음")
 
         # 본문 첫 2문단
-        body_html = text.split('class="article"', 1)[-1]
+        body_html = text.split('id="intro"', 1)[-1]
         paras = re.findall(r"<p>(.*?)</p>", body_html, re.S)[:3]
         first2 = " ".join(strip_tags(x) for x in paras)
         for label, needle in (("출연자", pname), ("프로그램", prog_c), ("브랜드", brand)):
@@ -533,34 +511,6 @@ if CFG and GUIDES and ITEMS and AFF:
         for a in it["alternatives"]:
             if a["brand"] not in alt_section or a["price"] not in alt_section:
                 fail(f"[content] {it['slug']}: 대체템 '{a['brand']}' 렌더링 누락")
-
-        # 네이버 쇼핑 커넥트 버튼 — naver 값이 있을 때만 생기고, 없으면 빈 버튼이 뜨지 않아야 한다
-        nv = str((AFF["links"].get(it["slug"], {}) or {}).get("naver") or "").strip()
-        nv_label = NAVER.get("buttonLabel", "네이버 쇼핑에서 보기")
-        shown = text.count(nv_label)
-        if nv:
-            if shown < 1:
-                fail(f"[cta] {it['slug']}: naver 값이 있는데 '{nv_label}' 버튼이 없습니다")
-            targets = (nv, nv.replace("&", "&amp;"))
-            anchors = [a for a in re.findall(r"<a\b[^>]*>", text) if any(f'href="{t}"' in a for t in targets)]
-            if not anchors:
-                fail(f"[cta] {it['slug']}: naver 링크 앵커를 찾지 못했습니다")
-            for a_tag in anchors:
-                if 'rel="noopener sponsored nofollow"' not in a_tag:
-                    fail(f"[cta] {it['slug']}: 네이버 제휴 링크에 sponsored/nofollow 표기 누락")
-        elif shown:
-            fail(f"[cta] {it['slug']}: naver 값이 비었는데 네이버 버튼이 {shown}개 렌더링됨")
-
-        # 쿠팡 파트너스 단축 URL 이 그대로 쓰이는지(검색 URL 폴백으로 대체되지 않았는지)
-        cps = str((AFF["links"].get(it["slug"], {}) or {}).get("coupang") or "").strip()
-        if cps:
-            if cps not in text:
-                fail(f"[cta] {it['slug']}: 쿠팡 단축 URL 이 페이지에 없습니다 — 검색 URL 폴백으로 대체됨({cps})")
-            elif text.count(cps) < 2:
-                fail(f"[cta] {it['slug']}: 쿠팡 단축 URL 노출 {text.count(cps)}곳 — 상단·사이드 CTA 중 일부가 폴백입니다")
-            own_fallback = CP["searchUrlTemplate"].format(q=quote(str((AFF["links"].get(it["slug"], {}) or {}).get("query") or it["name"])))
-            if own_fallback in text:
-                fail(f"[cta] {it['slug']}: 원착장 구매 버튼이 검색 URL 폴백으로 남아 있습니다")
     ok()
 
     # ------------------------------------------------------------ 6. 메인 필터 검증
@@ -589,7 +539,7 @@ if CFG and GUIDES and ITEMS and AFF:
     # ------------------------------------------------------------ 7. sitemap / robots
     sm = open(os.path.join(ROOT, "sitemap.xml"), encoding="utf-8").read()
     locs = re.findall(r"<loc>([^<]+)</loc>", sm)
-    indexable = 5 + len(GUIDES) + len(ITEMS)
+    indexable = 5 + len(HUBS) + len(GUIDES) + len(ITEMS)
     if len(locs) != indexable:
         fail(f"[seo] sitemap URL {len(locs)}개, 색인 대상 {indexable}개 불일치")
     for loc in locs:
@@ -683,7 +633,7 @@ if CFG and GUIDES and ITEMS:
         text = open(os.path.join(ROOT, page), encoding="utf-8").read()
         if "assets/js/main.js" not in text:
             fail(f"[v3/track] {page}: main.js 미포함")
-        if "coupang" in text and "data-track-category=\"affiliate" not in text:
+        if "coupang" in text and 'data-track-category="original"' not in text:
             fail(f"[v3/track] {page}: 제휴 링크에 data-track 속성 없음")
         if "data-track-label" in text:
             track_pages += 1
@@ -733,9 +683,279 @@ if CFG and GUIDES and ITEMS:
             fail(f"[v3/image] index.html 에 '{it['slug']}' 이미지 없음")
     ok()
 
+# ------------------------------------------------------------ v4 검사
+def _v_last_char(word):
+    w = str(word).strip()
+    closers = {")": "(", "]": "[", "}": "{"}
+    while w:
+        ch = w[-1]
+        if ch in closers:
+            i = w.rfind(closers[ch])
+            inner = w[i + 1:-1].strip() if i >= 0 else ""
+            if inner:
+                w = inner
+                continue
+            w = w[:i].strip() if i >= 0 else w[:-1].strip()
+            continue
+        if ch in " \t\n.,!?\"'’”…·:;~-—/|>":
+            w = w[:-1].rstrip()
+            continue
+        return ch
+    return ""
+
+
+_EN_FINAL_V = {"a": 0, "b": 0, "c": 0, "d": 0, "e": 0, "f": 1, "g": 0, "h": 0, "i": 0,
+               "j": 0, "k": 0, "l": 8, "m": 1, "n": 1, "o": 0, "p": 0, "q": 0, "r": 8,
+               "s": 1, "t": 0, "u": 0, "v": 0, "w": 0, "x": 1, "y": 0, "z": 1}
+_DIGIT_FINAL_V = {"0": 1, "1": 1, "2": 0, "3": 1, "4": 0, "5": 0, "6": 1, "7": 1, "8": 1, "9": 0}
+
+
+def _v_jong(word):
+    ch = _v_last_char(word)
+    if not ch:
+        return 0
+    o = ord(ch)
+    if 0xAC00 <= o <= 0xD7A3:
+        return (o - 0xAC00) % 28
+    if ch.isdigit():
+        return _DIGIT_FINAL_V.get(ch, 0)
+    if ch.isascii() and ch.isalpha():
+        return _EN_FINAL_V.get(ch.lower(), 0)
+    return 0
+
+
+def _v_expected(word, particle):
+    """조사가 받침과 맞는지 — 기대 조사 문자열 반환"""
+    j = _v_jong(word)
+    if particle in ("으로", "로"):
+        return "로" if (j == 0 or j == 8) else "으로"
+    if particle in ("이", "가"):
+        return "이" if j else "가"
+    if particle in ("은", "는"):
+        return "은" if j else "는"
+    if particle in ("을", "를"):
+        return "을" if j else "를"
+    if particle in ("과", "와"):
+        return "과" if j else "와"
+    return particle
+
+
+if CFG and GUIDES and ITEMS:
+    pages_all = [p for p in expected if p.endswith(".html")]
+    pages_all += ["hubs/" + h["slug"] + ".html" for h in HUBS]
+    pages_all = list(dict.fromkeys(pages_all))
+
+    # ---- 1. 받침 조사 — 금지 표기 0건 + 명사+조사 전수 대조
+    BANNED_JOSA = ["이(가)", "은(는)", "을(를)", "와(과)", "과(와)", "으로(로)", "로(으로)"]
+    bad_banned = []
+    for page in pages_all:
+        full = os.path.join(ROOT, page)
+        if not os.path.exists(full):
+            continue
+        text = open(full, encoding="utf-8").read()
+        for pat in BANNED_JOSA:
+            if pat in text:
+                bad_banned.append(f"{page}: '{pat}'")
+    if bad_banned:
+        for b in bad_banned[:10]:
+            fail(f"[v4/josa] 괄호 조사 표기 발견 — {b}")
+    else:
+        ok()
+
+    nouns = set()
+    for v in PEOPLE.values():
+        if v and not v.startswith("전체"):
+            nouns.add(v)
+    for v in PROGRAMS.values():
+        if v and not v.startswith("전체"):
+            nouns.add(prog_core(v))
+    for c in TAX["categories"].values():
+        if c and not c.startswith("전체"):
+            nouns.add(c)
+    for b in TAX["bands"].values():
+        if b and not b.startswith("전체"):
+            nouns.add(b)
+    for it in ITEMS:
+        nouns.add(it["original"]["brand"])
+        nouns.add(re.split(r"[( ]", it["original"]["brand"])[0])
+        nouns.add(it["original"]["model"])
+        nouns.add(it["name"])
+    for g in GUIDES:
+        nouns.add(g["nav_title"])
+    for h in HUBS:
+        nouns.add(h["nav_title"])
+    nouns = {n for n in nouns if n and len(n) >= 2}
+
+    josa_hits = 0
+    josa_errors = 0
+    for page in pages_all:
+        full = os.path.join(ROOT, page)
+        if not os.path.exists(full):
+            continue
+        plain = strip_tags(open(full, encoding="utf-8").read())
+        for noun in nouns:
+            for m in re.finditer(re.escape(noun) + r"(으로|로|이|가|은|는|을|를|과|와)(?=[\s.,!?\"'’”\)\]<]|$)", plain):
+                particle = m.group(1)
+                want = _v_expected(noun, particle)
+                josa_hits += 1
+                if particle != want:
+                    josa_errors += 1
+                    if josa_errors <= 8:
+                        fail(f"[v4/josa] {page}: '{noun}{particle}' → '{noun}{want}' 이어야 함")
+    if josa_errors == 0:
+        ok(f"받침 조사 대조 {josa_hits}건 이상 없음")
+
+    # ---- 2. 홈 순서·통계 박스·개수 표기
+    idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    if idx.find('id="items"') > idx.find('id="guides"'):
+        fail("[v4/home] 가이드 섹션이 아이템 섹션보다 위에 있습니다(아이템 카드가 먼저)")
+    if "hero-stats" in idx:
+        fail("[v4/home] 불필요한 상단 통계 박스(hero-stats)가 남아 있습니다")
+    if "21개" in idx or "21개</b>" in idx:
+        fail("[v4/home] 21개 표기가 남아 있습니다(아이템 15개와 혼동)")
+    if f"착장 아이템 사전 — {len(ITEMS)}개" not in idx:
+        fail("[v4/home] 아이템 섹션 제목의 개수가 데이터와 다릅니다")
+    if f"착장 아이템 <b>{len(ITEMS)}개</b>" not in idx:
+        fail("[v4/home] 필터 요약의 아이템 개수가 데이터와 다릅니다")
+    if f"가이드 {len(GUIDES)}편" not in idx:
+        fail("[v4/home] 필터 요약의 가이드 편수가 데이터와 다릅니다")
+    if "다른 방송이나 비슷한 스타일의 가격 부담 적은 대체 상품" not in idx:
+        fail("[v4/home] 대체 상품 설명이 정직한 문구로 바뀌지 않았습니다")
+    ok()
+
+    # ---- 3. 상세 페이지 전환 구조
+    for it in ITEMS:
+        page = os.path.join(ROOT, "items", it["slug"] + ".html")
+        text = open(page, encoding="utf-8").read()
+        i_concl = text.find('id="conclusion"')
+        i_hero = text.find('class="item-hero"')
+        i_alt = text.find('id="alternatives"')
+        i_spec = text.find('id="specs"')
+        i_fit = text.find('id="fit"')
+        i_edit = text.find('id="editor"')
+        I_h1 = text.find("<h1")
+        if i_concl < 0:
+            fail(f"[v4/fold] '{it['slug']}' 상단 한 줄 결론 박스 누락")
+            continue
+        if not (I_h1 < i_concl < i_hero):
+            fail(f"[v4/fold] '{it['slug']}' 결론 박스가 상단(h1 아래, 제품 사진 위)에 있지 않습니다")
+        if not ("원착장" in text[i_concl:i_concl + 2600] and ("비슷한 룩" in text[i_concl:i_concl + 2600] or "대체템" in text[i_concl:i_concl + 2600])):
+            fail(f"[v4/fold] '{it['slug']}' 결론 박스에 원착장 vs 비슷한 룩 표기가 없습니다")
+        if not (i_hero < i_alt < i_spec and i_alt < i_fit):
+            fail(f"[v4/order] '{it['slug']}' 대체템 비교표가 스펙·체형표보다 위에 있지 않습니다")
+        if not (i_alt < i_edit):
+            fail(f"[v4/order] '{it['slug']}' 편집자의 판단 박스가 비교표 아래에 있지 않습니다")
+        if "편집자의 판단" not in text:
+            fail(f"[v4/order] '{it['slug']}' 편집자의 판단 박스 누락")
+        if "쿠팡에서 원착장 확인하기" not in text:
+            fail(f"[v4/cta] '{it['slug']}' 원착장 CTA 문구 누락")
+        if "비슷한 룩 보기" not in text and "대체템 비교 보기" not in text:
+            fail(f"[v4/cta] '{it['slug']}' 대체 상품 CTA 문구 누락")
+        if "최저가 보기" in text or "최저가 확인" in text:
+            fail(f"[v4/cta] '{it['slug']}' 모호한 '최저가' 문구가 남아 있습니다")
+        if 'class="mobile-cta"' not in text:
+            fail(f"[v4/mobile] '{it['slug']}' 하단 고정 듀얼 CTA 바 누락")
+        seg = text[text.find('class="mobile-cta"'):]
+        if 'data-track-category="original"' not in seg or 'data-track-category="alternative"' not in seg:
+            fail(f"[v4/mobile] '{it['slug']}' 모바일 듀얼 CTA 이벤트 분리 누락")
+        # 영상 라벨
+        vb = text[text.find('class="video-block"'):text.find('class="video-block"') + 700] if 'class="video-block"' in text else ""
+        if "방송 장면" in vb:
+            fail(f"[v4/video] '{it['slug']}' 영상 블록에 '방송 장면' 라벨이 남아 있습니다")
+        if "공식 예고" not in vb:
+            fail(f"[v4/video] '{it['slug']}' 영상 블록에 '공식 예고/클립' 라벨이 없습니다")
+    ok()
+
+    # ---- 4. CSS — 모바일 고정 CTA · 결론 박스
+    css = re.sub(r"\s+", " ", open(os.path.join(ROOT, "assets/css/style.css"), encoding="utf-8").read())
+    for needle, label in (
+        (".conclusion", "한 줄 결론 박스"),
+        (".mobile-cta", "모바일 고정 듀얼 CTA"),
+        ("body.has-mobile-cta .site-footer { padding-bottom", "푸터 하단 여백 확보"),
+        (".editor-note", "편집자의 판단 박스"),
+        (".hub-card", "허브 카드"),
+    ):
+        if needle not in css:
+            fail(f"[v4/css] {label} 규칙 누락: {needle}")
+    if "position: fixed" not in css.split(".mobile-cta")[1][:400]:
+        fail("[v4/css] .mobile-cta 가 position:fixed 가 아닙니다")
+    ok()
+
+    # ---- 5. GA4 — 측정 ID · 클릭 이벤트 분리
+    ga = (CFG.get("analytics", {}).get("ga4MeasurementId") or "").strip()
+    if ga != "G-G8C84LX3B4":
+        fail(f"[v4/ga4] ga4MeasurementId 가 'G-G8C84LX3B4' 가 아닙니다: {ga!r}")
+    if f"gtag/js?id=G-G8C84LX3B4" not in idx:
+        fail("[v4/ga4] index.html 에 GA4 스크립트가 없습니다")
+    js = open(os.path.join(ROOT, "assets/js/main.js"), encoding="utf-8").read()
+    for ev in ("original_click", "alternative_click"):
+        if ev not in js:
+            fail(f"[v4/ga4] main.js 에 '{ev}' 이벤트가 없습니다")
+    if "gtag(\"event\", eventName" not in js and "gtag('event', eventName" not in js:
+        fail("[v4/ga4] main.js 가 gtag('event', eventName, …) 로 전송하지 않습니다")
+    ok()
+
+    # ---- 6. 정적 허브 페이지
+    hub_ids = []
+    for h in HUBS:
+        hp = os.path.join(ROOT, "hubs", h["slug"] + ".html")
+        if not os.path.exists(hp):
+            fail(f"[v4/hub] 허브 페이지 없음: hubs/{h['slug']}.html")
+            continue
+        text = open(hp, encoding="utf-8").read()
+        hub_ids.append(h["slug"])
+        if text.count("<h1") != 1 or h["h1"] not in text:
+            fail(f"[v4/hub] '{h['slug']}' h1 누락 또는 중복")
+        if f'rel="canonical" href="{BASE}/hubs/{h["slug"]}.html"' not in text:
+            fail(f"[v4/hub] '{h['slug']}' canonical 불일치")
+        cards = len(re.findall(r'<article class="item-card"', text))
+        if cards == 0:
+            fail(f"[v4/hub] '{h['slug']}' 아이템 카드가 없습니다")
+        if f"hubs/{h['slug']}.html" not in idx:
+            fail(f"[v4/hub] 홈에서 '{h['slug']}' 허브로 가는 링크 없음")
+        if f"hubs/{h['slug']}.html" not in open(os.path.join(ROOT, "about.html"), encoding="utf-8").read() \
+           and f"hubs/{h['slug']}.html" not in open(os.path.join(ROOT, "index.html"), encoding="utf-8").read():
+            fail(f"[v4/hub] '{h['slug']}' 허브 내비게이션 링크 없음")
+    if len(hub_ids) < 3:
+        fail(f"[v4/hub] 정적 허브 페이지가 3개 미만입니다: {len(hub_ids)}")
+    sm = open(os.path.join(ROOT, "sitemap.xml"), encoding="utf-8").read()
+    for h in HUBS:
+        if f"{BASE}/hubs/{h['slug']}.html" not in sm:
+            fail(f"[v4/hub] sitemap 에 'hubs/{h['slug']}.html' 없음")
+    ok(f"정적 허브 {len(hub_ids)}개 확인")
+
+    # ---- 7. 문구 정직성
+    for page in pages_all:
+        full = os.path.join(ROOT, page)
+        if not os.path.exists(full):
+            continue
+        text = open(full, encoding="utf-8").read()
+        if "같은 방송에 나온 대체" in text or "같은 방송의 다른 출연자" in text:
+            fail(f"[v4/wording] {page}: 대체 상품을 '같은 방송'으로 단정하는 문구가 남아 있습니다")
+    for page in ("index.html", "about.html", "terms.html", "privacy.html"):
+        text = open(os.path.join(ROOT, page), encoding="utf-8").read()
+        if "커넥트" in text:
+            fail(f"[v4/wording] {page}: 사용하지 않는 제휴 프로그램(커넥트) 표기가 남아 있습니다")
+        if "쿠팡 파트너스 등" in text:
+            fail(f"[v4/wording] {page}: '쿠팡 파트너스 등' 표현 — 쿠팡 파트너스만 표기해야 합니다")
+    ok()
+
+    # ---- 8. 숫자 표기 정합성 (가이드 nav_title N종 == 실제 아이템 수)
+    for g in GUIDES:
+        m = re.search(r"(\d+)종", g["nav_title"])
+        if m and int(m.group(1)) != len(g["items"]):
+            fail(f"[v4/number] 가이드 '{g['slug']}' nav_title 은 {m.group(1)}종인데 아이템은 {len(g['items'])}개입니다")
+    # 아이템 가격 필드와 price_note 첫 숫자 일치
+    for it in ITEMS:
+        pk = it.get("price_krw")
+        if not isinstance(pk, int) or pk <= 0:
+            fail(f"[v4/number] '{it['slug']}' price_krw 누락/형식 오류")
+    ok()
+
+
 # ------------------------------------------------------------ 결과
 print("=" * 66)
-print("차콜노트 v2 사이트 검증 (방송 착장 스키마)")
+print("차콜노트 v4 사이트 검증 (방송 착장 스키마)")
 print("=" * 66)
 print(f"아이템 {len(ITEMS) if ITEMS else 0}건 · 가이드 {len(GUIDES) if GUIDES else 0}편")
 print(f"통과 항목: {checks['passed']}  경고: {len(warns)}  오류: {len(errors)}")

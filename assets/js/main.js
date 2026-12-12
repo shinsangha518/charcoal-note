@@ -1,7 +1,7 @@
 /* ==========================================================================
-   차콜노트 CHARCOAL NOTE — v3 UI 훅
+   차콜노트 CHARCOAL NOTE — v4 UI 훅
    1) 모바일 상세 필터 접기/펼치기
-   2) 전환(제휴) 링크 클릭 추적 — GA4(gtag) 안전 호출
+   2) 전환 링크 클릭 이벤트 분리 — original_click / alternative_click (GA4 gtag)
    ========================================================================== */
 (function () {
   "use strict";
@@ -30,29 +30,46 @@
     if (btn && bar) setExpanded(bar, btn, false);
   });
 
-  /* ---------------------------------------------------------------- 2. 클릭 추적 */
+  /* ---------------------------------------------------------------- 2. 클릭 이벤트 분리 */
+  /* data-track-category 값으로 GA4 이벤트 이름을 나눈다.
+     - original    → original_click    (원착장 버튼: 쿠팡 파트너스 링크)
+     - alternative → alternative_click (대체 상품 버튼·링크) */
+  var EVENT_NAME = {
+    original: "original_click",
+    alternative: "alternative_click",
+    affiliate: "affiliate_click",
+    "affiliate-alternative": "alternative_click"
+  };
+
+  function eventNameFor(category) {
+    return EVENT_NAME[category] || "affiliate_click";
+  }
+
   function track(payload) {
+    var eventName = eventNameFor(payload.category);
     try {
       if (typeof window.gtag === "function") {
-        window.gtag("event", payload.action, {
+        window.gtag("event", eventName, {
           event_category: payload.category,
           event_label: payload.label,
           link_url: payload.url,
           link_domain: payload.domain,
+          destination: payload.destination,
           transport_type: "beacon",
-          non_interaction: false,
+          non_interaction: false
         });
       }
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
-        event: "affiliate_click",
+        event: eventName,
+        click_type: payload.category,
         event_category: payload.category,
         event_label: payload.label,
         click_destination: payload.destination,
-        link_url: payload.url,
+        link_url: payload.url
       });
     } catch (e) {
-      /* 추적 실패가 이동을 막지 않도록 조용히 무시 */
+      /* 추적 실패가 링크 이동을 막지 않도록 조용히 무시 */
     }
   }
 
@@ -73,7 +90,7 @@
       label: a.getAttribute("data-track-label") || "",
       destination: a.getAttribute("data-track-destination") || "",
       url: a.getAttribute("href") || "",
-      domain: domainOf(a.getAttribute("href") || ""),
+      domain: domainOf(a.getAttribute("href") || "")
     });
   });
 

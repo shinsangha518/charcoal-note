@@ -82,7 +82,7 @@
           var txt = chip ? chip.textContent.replace(/[0-9]+$/, "").trim() : state[key];
           label.push(txt);
         });
-        summary.innerHTML = "조건에 맞는 콘텐츠 <b>" + shown + "개</b>" +
+        summary.innerHTML = "조건에 맞는 착장 아이템 <b>" + shown + "개</b>" +
           (state.q ? " · 검색어 “" + escapeHtml(state.q) + "”" : "") +
           (label.length ? " · " + label.join(" / ") : "") +
           (shown === cards.length ? "" : ' <button type="button" data-reset>필터 초기화</button>');
