@@ -72,6 +72,12 @@ def e(text):
     return esc(text)
 
 
+def td(label, content, cls=""):
+    """ 모바일 카드형 스택용 data-label 이 붙은 표 셀 """
+    c = f' class="{cls}"' if cls else ""
+    return f'<td{c} data-label="{e(label)}">{content}</td>'
+
+
 def keyword_slug(text):
     return re.sub(r"[^a-z0-9\-]", "", text.lower())
 
@@ -164,11 +170,75 @@ def shop_links(slug, fallback_query=None):
     return out
 
 
+# ---------------------------------------------------------------- v3 helpers
+def track_label(it=None, extra=""):
+    """GA4 클릭 이벤트 라벨 — 원착장은 브랜드_모델명, 대체템은 브랜드_제품명"""
+    if it:
+        base = f"{it['original']['brand']}_{it['original']['model']}"
+    else:
+        base = extra
+    return re.sub(r"[\"<>\n\r\t]+", " ", re.sub(r"\s+", " ", str(base))).strip()[:90]
+
+
+def track_attr(label, destination, category="affiliate"):
+    """전환 버튼 클릭 추적 훅 (assets/js/main.js → gtag)"""
+    return (f'data-track-category="{e(category)}" data-track-action="click" '
+            f'data-track-label="{e(label)}" data-track-destination="{e(destination)}"')
+
+
+def img_attrs(it):
+    """상품 이미지의 원본 비율 — CLS 방지용 width/height"""
+    return IMG_SIZES.get(it["slug"], (800, 1000))
+
+
+IMG_SIZES = {
+    "dod-paisley-patchwork-padding": (1000, 1200),
+    "kamiya-bandana-down-vest": (867, 1300),
+    "leathery-hairy-stripe-knit": (1000, 1200),
+    "recto-pocket-crop-jacket": (975, 1300),
+    "liberclassy-chenille-blue-shirt": (867, 1300),
+    "willy-chavarria-bad-boy-jean": (1000, 1250),
+    "wetheroad-vintage-volume-derby": (1000, 1200),
+    "lmood-mtt-tweed-blouson-moss": (855, 1300),
+    "not4nerd-dyed-stripe-denim-jacket": (1000, 1200),
+    "woodman-dyeing-herringbone-blouson": (1000, 1200),
+    "nalc-inverness-tweed-coat": (1000, 1000),
+    "grds-tote-bag-01": (975, 1300),
+    "gentle-monster-atomic-02": (1000, 1000),
+    "jacquemus-nike-track-jacket": (975, 1300),
+    "beyond-closet-fluid-red-check-shirt": (800, 800),
+}
+
+
+def side_image(it, root, lazy=True):
+    """카드·목록용 상품 썸네일 <img>"""
+    w, h = img_attrs(it)
+    loading = ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high" decoding="async"'
+    return (f'<img src="{e(root + it["image"])}" alt="{e(it["image_alt"])}" width="{w}" height="{h}"'
+            f'{loading}>')
+
+
+def direct_answer(text):
+    """GEO(생성형 검색) 인용용 직답 단락 — 소제목 바로 아래 한 문장"""
+    return f'<p class="direct-answer">{text}</p>'
+
+
+def qa_box(title, pairs):
+    """핵심 질문·직답 박스 (dl 구조 — 생성형 검색 인용 최적화)"""
+    rows = "".join(
+        f'<div class="qa-row"><dt>{e(q)}</dt><dd>{e(a)}</dd></div>' for q, a in pairs
+    )
+    return (f'<div class="answer-box" aria-label="핵심 질문과 답">\n  <h2>{e(title)}</h2>\n'
+            f'  <dl class="qa">{rows}</dl>\n</div>')
+
+
 def alt_shops_html(slug, fallback_query=None, dark=False):
     links = shop_links(slug, fallback_query)
     if not links:
         return ""
-    parts = [f'<a href="{e(url)}" target="_blank" rel="noopener sponsored nofollow">{e(label)}</a>'
+    it = ITEM_BY_SLUG.get(slug)
+    parts = [f'<a href="{e(url)}" target="_blank" rel="noopener sponsored nofollow" '
+             f'{track_attr(track_label(it, slug), label)}>{e(label)}</a>'
              for label, url in links]
     return ('<p class="alt-shops"><span class="label">다른 구매처</span>'
             + '<span class="sep">·</span>'.join(parts) + "</p>")
@@ -222,10 +292,11 @@ NAV = [
 ]
 
 
-def head(title, desc, path, root, current="", jsonld=None, keywords="", noindex=False, og_type="website"):
+def head(title, desc, path, root, current="", jsonld=None, keywords="", noindex=False, og_type="website",
+         og_image=None):
     css = root + "assets/css/style.css"
     fav = root + "assets/img/favicon.svg"
-    og = absolute(SITE["ogImage"])
+    og = absolute(og_image or SITE["ogImage"])
     canonical = absolute(path)
     parts = [
         "<!DOCTYPE html>",
@@ -349,9 +420,10 @@ def footer(root):
 </footer>"""
 
 
-def page_shell(title, desc, path, root, current, body, jsonld=None, keywords="", noindex=False, og_type="website"):
+def page_shell(title, desc, path, root, current, body, jsonld=None, keywords="", noindex=False, og_type="website",
+               og_image=None):
     return "\n".join([
-        head(title, desc, path, root, current, jsonld, keywords, noindex, og_type),
+        head(title, desc, path, root, current, jsonld, keywords, noindex, og_type, og_image),
         notice_bar(root),
         header(root, current),
         "<main>",
@@ -359,6 +431,7 @@ def page_shell(title, desc, path, root, current, body, jsonld=None, keywords="",
         "</main>",
         footer(root),
         f'<script src="{e(root + "assets/js/app.js")}" defer></script>',
+        f'<script src="{e(root + "assets/js/main.js")}" defer></script>',
         "</body>",
         "</html>",
         "",
@@ -385,6 +458,13 @@ def guide_meta(g):
 
 def guide_card(g, root):
     icon = GUIDE_ICONS.get(g["category"], "icon-google.svg")
+    first = ITEM_BY_SLUG.get(g["items"][0]) if g.get("items") else None
+    if first and first.get("image"):
+        aw, ah = img_attrs(first)
+        thumb_img = ('<img class="guide-thumb" src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">'
+                     % (e(root + first["image"]), aw, ah))
+    else:
+        thumb_img = '<img src="%s" alt="" width="74" height="74" loading="lazy">' % e(root + "assets/img/" + icon)
     situations = " ".join(g.get("situations", []))
     progs, ppl = guide_meta(g)
     text = " ".join([g["title"], g["nav_title"], g["dek"]] + g.get("keywords", [])
@@ -393,7 +473,7 @@ def guide_card(g, root):
    data-card data-programs="{e(progs)}" data-people="{e(ppl)}" data-situations="{e(situations)}"
    data-category="{e(g['category'])}" data-band="{e(g['price_band'])}" data-text="{e(text)}">
   <div class="thumb"><span class="cat">{e(category_label(g['category']))}</span>
-    <img src="{e(root + 'assets/img/' + icon)}" alt="" width="74" height="74" loading="lazy"></div>
+    {thumb_img}</div>
   <div class="body">
     <h3>{e(g['title'])}</h3>
     <p>{e(g['dek'])}</p>
@@ -408,16 +488,23 @@ def item_card(it, root):
     text = " ".join([it["name"], it["headline"], it["summary_line"], program_label(it["program"]),
                      person_label(it["person"]), it["episode"], kws] + it.get("tags", []))
     tags = "".join(f'<span class="tag">{e(t)}</span>' for t in it.get("tags", [])[:3])
+    aw, ah = img_attrs(it)
+    thumb = ('<a class="card-thumb" href="%s" tabindex="-1" aria-hidden="true">'
+             '<img src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">'
+             '<span class="badge">%s · %s</span></a>'
+             % (e(root + "items/" + it["slug"] + ".html"), e(root + it["image"]), aw, ah,
+                e(program_label(it["program"])), e(it["episode"])))
     return f"""<article class="item-card" data-card data-programs="{e(it['program'])}" data-people="{e(it['person'])}"
    data-situations="{e(situations)}" data-category="{e(it['category'])}" data-band="{e(it['price_band'])}" data-text="{e(text)}">
-  <div class="top"><span class="badge">{e(program_label(it['program']))} · {e(it['episode'])}</span><span class="price">{e(it['price_note'])}</span></div>
+  {thumb}
+  <div class="top"><span class="price">{e(it['price_note'])}</span></div>
   <h3><a href="{e(root + 'items/' + it['slug'] + '.html')}">{e(it['name'])}</a></h3>
   <p class="brandline">{e(person_label(it['person']))} · {e(date_short(it['air_date']))} 방송</p>
   <p class="desc">{e(it['summary_line'])}</p>
   <div class="tags">{tags}</div>
   <div class="foot">
     <a class="btn btn-outline" href="{e(root + 'items/' + it['slug'] + '.html')}">착장 정보</a>
-    <a class="btn btn-primary" href="{e(coupang_url(it['slug'], it['name']))}" target="_blank" rel="noopener sponsored nofollow">최저가 보기</a>
+    <a class="btn btn-primary" href="{e(coupang_url(it['slug'], it['name']))}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang')}>최저가 보기</a>
   </div>
 </article>"""
 
@@ -437,26 +524,29 @@ def filterbar():
     total = len(GUIDES) + len(ITEMS)
     return f"""<div class="filterbar" id="filter">
   <div class="wrap">
-    <div class="filter-row">
-      <span class="filter-label">프로그램</span>
-      <div class="chips">{chips('program', PROGRAMS, total, None)}</div>
-    </div>
-    <div class="filter-row">
-      <span class="filter-label">출연자</span>
-      <div class="chips">{chips('person', PEOPLE, total, None)}</div>
-    </div>
-    <div class="filter-row">
-      <span class="filter-label">상황</span>
-      <div class="chips">{chips('situation', TAX['situations'], total, None)}</div>
-    </div>
-    <div class="filter-row">
-      <span class="filter-label">분류</span>
-      <div class="chips">{chips('category', TAX['categories'], total, None)}</div>
+    <div class="filter-row filter-row-main">
       <div class="search"><input type="search" id="filterSearch" placeholder="예: 페이즐리, 트위드, 셔닐, 전현무" aria-label="착장·아이템 검색"></div>
+      <span class="filter-label">프로그램</span>
+      <div class="chips chips-scroll">{chips('program', PROGRAMS, total, None)}</div>
+      <button class="filter-toggle" type="button" aria-expanded="false" aria-controls="filterMore"><span class="ft-ico" aria-hidden="true">+</span><span class="ft-text">상세 필터 열기</span></button>
     </div>
-    <div class="filter-row">
-      <span class="filter-label">가격</span>
-      <div class="chips">{chips('band', TAX['bands'], total, None)}</div>
+    <div class="filter-more" id="filterMore">
+      <div class="filter-row">
+        <span class="filter-label">분류</span>
+        <div class="chips chips-scroll">{chips('category', TAX['categories'], total, None)}</div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">출연자</span>
+        <div class="chips chips-scroll">{chips('person', PEOPLE, total, None)}</div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">상황</span>
+        <div class="chips chips-scroll">{chips('situation', TAX['situations'], total, None)}</div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">가격</span>
+        <div class="chips chips-scroll">{chips('band', TAX['bands'], total, None)}</div>
+      </div>
     </div>
     <p class="filter-summary" id="filterSummary">전체 <b>{total}개</b> 콘텐츠</p>
   </div>
@@ -466,15 +556,18 @@ def filterbar():
 def master_table(root):
     rows = []
     for it in sorted(ITEMS, key=lambda x: (x["air_date"], x["program"]), reverse=True):
+        href = root + "items/" + it["slug"] + ".html"
+        cp = coupang_url(it["slug"], it["name"])
+        tr = track_attr(track_label(it), "coupang")
         rows.append(
             "<tr>"
-            f"<td><a href=\"{e(root + 'items/' + it['slug'] + '.html')}\">{e(it['name'])}</a></td>"
-            f"<td>{e(program_label(it['program']))} {e(it['episode'])}</td>"
-            f"<td>{e(person_label(it['person']))}</td>"
-            f"<td>{e(date_short(it['air_date']))}</td>"
-            f"<td class=\"num\">{e(it['price_note'])}</td>"
-            f"<td class=\"num\"><a href=\"{e(coupang_url(it['slug'], it['name']))}\" target=\"_blank\" rel=\"noopener sponsored nofollow\">가격 보기</a></td>"
-            "</tr>"
+            + td("착장 아이템", '<a href="%s">%s</a>' % (e(href), e(it["name"])), "cell-name")
+            + td("프로그램·회차", "%s %s" % (e(program_label(it["program"])), e(it["episode"])))
+            + td("출연자", e(person_label(it["person"])))
+            + td("방영일", e(date_short(it["air_date"])))
+            + td("확인 판매가", e(it["price_note"]), "num")
+            + td("구매처", '<a href="%s" target="_blank" rel="noopener sponsored nofollow" %s>가격 보기</a>' % (e(cp), tr), "num")
+            + "</tr>"
         )
     return f"""<div class="table-wrap">
   <table class="cmp">
@@ -495,7 +588,7 @@ def index_page():
   <div class="wrap">
     <span class="eyebrow">BROADCAST OUTFIT · 3040 MEN</span>
     <h1>방송에 나온 그 옷,<br><em>출연자·브랜드·가격</em>으로 찾습니다</h1>
-    <p class="lede">나 혼자 산다·전지적 참견 시점·놀면 뭐하니·런닝맨·미운 우리 새끼·놀라운 토요일·핑계고에 나온 3040 남성 출연자의 착장을 프로그램·회차·방영일·브랜드·모델명·확인 판매가로 정리했습니다. 원착장이 비싸거나 품절이면, 같은 방송에 나온 가성비 대체템을 함께 비교합니다.</p>
+    <p class="lede">나 혼자 산다·전지적 참견 시점·놀면 뭐하니·런닝맨·미운 우리새끼·놀라운 토요일·핑계고에 나온 3040 남성 출연자의 착장을 프로그램·회차·방영일·브랜드·모델명·확인 판매가로 정리했습니다. 원착장이 비싸거나 품절이면, 같은 방송에 나온 가성비 대체템을 함께 비교합니다.</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="{e('items/' + feat_item['slug'] + '.html')}">이번 주 화제 착장: 전현무 파란 패딩 <span class="arrow">→</span></a>
       <a class="btn btn-ghost" href="#items">착장 아이템 {len(ITEMS)}개 보기</a>
@@ -636,7 +729,7 @@ def render_section(sec):
         head_cells = "".join(f'<th scope="col">{e(c)}</th>' for c in t["columns"])
         rows = "".join(
             "<tr>" + "".join(
-                (f'<th scope="row">{e(cell)}</th>' if idx == 0 else f"<td>{e(cell)}</td>")
+                (f'<th scope="row">{e(cell)}</th>' if idx == 0 else td(t["columns"][idx], e(cell)))
                 for idx, cell in enumerate(r)
             ) + "</tr>"
             for r in t["rows"]
@@ -653,7 +746,7 @@ def comparison_table(cmp):
     head_cells = "".join(f'<th scope="col">{e(c)}</th>' for c in cmp["columns"])
     rows = "".join(
         "<tr>" + "".join(
-            (f'<th scope="row">{e(cell)}</th>' if idx == 0 else f"<td>{e(cell)}</td>")
+            (f'<th scope="row">{e(cell)}</th>' if idx == 0 else td(cmp["columns"][idx], e(cell)))
             for idx, cell in enumerate(r)
         ) + "</tr>"
         for r in cmp["rows"]
@@ -676,10 +769,16 @@ def guide_fit_table(guide):
     if not rows:
         return ""
     body = "".join(
-        f'<tr><th scope="row">{e(n)}</th><td>{e(w)}</td><td>{e(a)}</td></tr>' for n, w, a in rows
+        "<tr>" + f'<th scope="row">{e(n)}</th>' + td("체형·상황", e(w)) + td("권장 기준", e(a)) + "</tr>"
+        for n, w, a in rows
+    )
+    first = rows[0]
+    answer = direct_answer(
+        "%s 착장은 %s 기준으로 고르면 실패가 적습니다. %s" % (e(first[0]), e(first[1]), e(first[2]))
     )
     return (
-        '<h2 id="fit-compare">체형·상황별 선택 기준</h2>'
+        '<h2 id="fit-compare">체형·상황별 선택 기준 — 내 체형에는 어떤 아이템이 맞나요?</h2>'
+        + answer +
         '<div class="table-wrap"><table class="cmp">'
         '<caption>같은 가이드 안에서도 체형과 착용 상황에 따라 선택이 달라집니다.</caption>'
         '<thead><tr><th scope="col">아이템</th><th scope="col">체형·상황</th><th scope="col">권장 기준</th></tr></thead>'
@@ -687,16 +786,22 @@ def guide_fit_table(guide):
     )
 
 
-def video_block(title, search_query, video_id="", root=""):
+def video_block(title, search_query, video_id="", root="", relation="", channel=""):
     if video_id:
+        embed = (f'https://www.youtube-nocookie.com/embed/{e(video_id)}?rel=0&modestbranding=1')
+        watch = f'https://www.youtube.com/watch?v={e(video_id)}'
+        rel_html = f'<span class="vbadge">{e(relation)}</span>' if relation else ""
+        ch_html = f'<span class="vchannel">{e(channel)}</span>' if channel else ""
         inner = (
-            f'<div class="video-frame"><button type="button" class="video-facade" data-video-id="{e(video_id)}" '
-            f'data-video-title="{e(title)}" aria-label="방송 영상 재생">'
-            '<span class="play" aria-hidden="true"></span>'
-            f'<span class="vtitle">{e(title)}</span>'
-            '<span class="vmeta">클릭하면 YouTube 영상이 재생됩니다 (youtube-nocookie)</span></button></div>'
+            '<div class="video-frame">'
+            f'<iframe src="{embed}" title="{e(title)}" loading="lazy" width="560" height="315" '
+            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture web-share" '
+            'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+            '</div>'
+            f'<div class="video-meta">{rel_html}<a href="{watch}" target="_blank" rel="noopener nofollow">YouTube에서 보기</a>{ch_html}</div>'
         )
-        note = "영상은 외부(YouTube)에서 제공되며, 재생 시점에만 로드됩니다. 영상 내용은 제작자 의견으로 사이트의 평가와 다를 수 있습니다."
+        note = ("영상은 외부(YouTube)에서 제공되며, 재생 시점에만 로드됩니다. "
+                "영상 내용은 제작자 의견으로 사이트의 평가와 다를 수 있습니다.")
     else:
         yt = "https://www.youtube.com/results?search_query=" + quote(search_query)
         inner = (
@@ -705,8 +810,8 @@ def video_block(title, search_query, video_id="", root=""):
             f'<a class="btn btn-outline" href="{e(yt)}" target="_blank" rel="noopener nofollow">유튜브에서 ‘{e(search_query)}’ 검색</a></div>'
         )
         note = "방송 클립은 사이트에 직접 임베드하지 않고 검색 링크로 안내합니다. 공식 클립 여부와 화질은 검색 결과에서 확인하세요."
-    return f"""<div class="video-block">
-  <h3>영상으로 먼저 보기</h3>
+    return f"""<div class="video-block" id="video">
+  <h3>영상으로 먼저 보기 — {e(title)}</h3>
   <p class="vsub">사진으로 확인하기 어려운 실루엣·광택·조직은 영상이 빠릅니다.</p>
   {inner}
   <p class="table-hint">{e(note)}</p>
@@ -766,6 +871,22 @@ def guide_page(g):
     progs, ppl = guide_meta(g)
     prog_text = " · ".join(program_label(p) for p in progs.split())
     people_text = " · ".join(person_label(p) for p in ppl.split())
+    episodes = " · ".join(dict.fromkeys(
+        "%s %s" % (program_label(ITEM_BY_SLUG[s]["program"]), ITEM_BY_SLUG[s]["episode"])
+        for s in g["items"] if s in ITEM_BY_SLUG))
+    first_alt = (first_item or {}).get("alternatives", [])
+    guide_qa = qa_box("이 글의 핵심 답변", [
+        ("%s에서 가장 먼저 볼 착장은?" % g["nav_title"],
+         ("%s (%s)" % (first_item["name"], first_item["price_note"])) if first_item else "-"),
+        ("어느 방송 회차인가요?", episodes or g["nav_title"]),
+        ("예산을 낮추려면?",
+         ("%s 가격대이며, %s %s(%s) 같은 대체템으로 낮출 수 있습니다."
+          % (band_label(g["price_band"]), first_alt[0]["brand"], first_alt[0]["product"], first_alt[0]["price"]))
+         if first_alt else "%s 가격대입니다. 아래 대체템 비교표를 참고하세요." % band_label(g["price_band"])),
+    ])
+    strip_btn = ('<a class="btn btn-primary" href="%s" target="_blank" rel="noopener sponsored nofollow" %s>'
+                 '첫 번째 아이템 최저가 확인 <span class="arrow">→</span></a>'
+                 % (e(cta_url), track_attr(track_label(first_item, g["slug"]), "coupang")))
 
     body = f"""<div class="wrap">
   <nav class="breadcrumb" aria-label="위치"><ol>
@@ -787,7 +908,7 @@ def guide_page(g):
   </header>
 
   <div class="cta-strip">
-    <a class="btn btn-primary" href="{e(cta_url)}" target="_blank" rel="noopener sponsored nofollow">첫 번째 아이템 최저가 확인 <span class="arrow">→</span></a>
+    {strip_btn}
     {alt_shops_html(first_item['slug'] if first_item else '', first_item['name'] if first_item else '')}
   </div>
 
@@ -799,18 +920,19 @@ def guide_page(g):
         <p class="verdict">{e(g['verdict'])}</p>
       </div>
 
+      {guide_qa}
+
       {sections_html}
 
       {guide_fit_table(g)}
 
-      <h2 id="comparison">한눈에 보는 비교표</h2>
+      <h2 id="comparison">한눈에 보는 비교표 — 회차별 착장을 어떻게 비교해야 하나요?</h2>
+      {direct_answer('%s 기준으로 원착장 가격과 대체템을 같이 놓고 비교하면 판단이 빠릅니다.' % e(g['nav_title']))}
       {comparison_table(g['comparison'])}
 
       <h2 id="picks">이 가이드의 착장 아이템</h2>
       <p>아래 카드의 가격은 작성 시점 판매처 확인가입니다. 상세 페이지에서 방송 장면과 대체템을 확인하세요.</p>
       <div class="grid cols-3">{item_cards}</div>
-
-      {video_block(g['nav_title'] + ' 방송 장면', g.get('review_search', g['nav_title']), g.get('review_video_id', ''), root)}
 
       {checklist_block(g['slug'], g['checklist'])}
 
@@ -820,9 +942,11 @@ def guide_page(g):
       <div class="cta-box">
         <h3>가격은 판매처에서 확인하세요</h3>
         <p>표의 가격은 작성 시점 확인가입니다. 오늘의 가격·재고·배송 조건은 연결된 판매처에서 확인하실 수 있습니다.</p>
-        <a class="btn btn-primary" href="{e(cta_url)}" target="_blank" rel="noopener sponsored nofollow">첫 번째 아이템 최저가 확인 <span class="arrow">→</span></a>
+        {strip_btn}
         {alt_shops_html(first_item['slug'] if first_item else '', first_item['name'] if first_item else '')}
       </div>
+
+      {video_block(g['nav_title'] + ' 방송 장면', g.get('review_search', g['nav_title']), g.get('review_video_id', ''), root, '공식 채널 클립', '')}
 
       <h2 id="related">함께 보면 좋은 글</h2>
       {related_block(g, root)}
@@ -833,7 +957,7 @@ def guide_page(g):
         <h2>목차</h2>
         <ol>{toc}</ol>
         <div class="side-cta">
-          <a class="btn btn-primary btn-block" href="{e(cta_url)}" target="_blank" rel="noopener sponsored nofollow">첫 번째 아이템 가격 보기</a>
+          <a class="btn btn-primary btn-block" href="{e(cta_url)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(first_item, g['slug']), 'coupang')}>첫 번째 아이템 가격 보기</a>
           <p class="side-note">{e(CP_NAME)}·{e(NAVER_NAME)} 링크 · 구매 가격에는 영향이 없습니다.</p>
         </div>
       </div>
@@ -889,6 +1013,7 @@ def guide_page(g):
         path, root, "guides", body, jsonld,
         keywords=", ".join(g.get("keywords", [])),
         og_type="article",
+        og_image=first_item["image"] if first_item else None,
     )
 
 
@@ -896,7 +1021,7 @@ def guide_page(g):
 def broadcast_box(it):
     o = it["original"]
     return f"""<div class="broadcast-box" id="broadcast">
-  <h2>방송 정보</h2>
+  <h3>방송 정보</h3>
   <dl class="spec-grid">
     <div><dt>프로그램</dt><dd>{e(program_label(it['program']))}</dd></div>
     <div><dt>회차</dt><dd>{e(it['episode'])}</dd></div>
@@ -932,19 +1057,29 @@ def alternative_table(it):
     rows = []
     for alt in it.get("alternatives", []):
         links = search_urls(alt["query"])
+        alabel = track_label(None, "%s_%s" % (alt["brand"], alt["product"]))
         link_html = "<br>".join(
-            f'<a href="{e(u)}" target="_blank" rel="noopener sponsored nofollow">{e(l)}</a>' for l, u in links
+            '<a href="%s" target="_blank" rel="noopener sponsored nofollow" %s>%s</a>'
+            % (e(u), track_attr(alabel, l, "affiliate-alternative"), e(l))
+            for l, u in links
         )
         rows.append(
             "<tr>"
-            f"<th scope=\"row\">{e(alt['brand'])}<br><span class=\"muted small\">{e(alt['product'])}</span></th>"
-            f"<td class=\"num\">{e(alt['price'])}</td>"
-            f"<td>{e(alt['source'])}</td>"
-            f"<td>{e(alt['note'])}</td>"
-            f"<td class=\"num\">{link_html}</td>"
-            "</tr>"
+            + '<th scope="row">%s<br><span class="muted small">%s</span></th>' % (e(alt["brand"]), e(alt["product"]))
+            + td("가격", e(alt["price"]), "num")
+            + td("어디서 확인했나", e(alt["source"]))
+            + td("차이", e(alt["note"]))
+            + td("가격 확인", link_html, "num")
+            + "</tr>"
         )
-    return f"""<h2 id="alternatives">가성비 대체템 비교</h2>
+    alts = it.get("alternatives", [])
+    answer = direct_answer(
+        "%s의 현실적인 대체템은 %s입니다. %s"
+        % (e(it["name"]), e("%s %s(%s)" % (alts[0]["brand"], alts[0]["product"], alts[0]["price"]) if alts else ""),
+           e(alts[0]["note"]) if alts else "")
+    )
+    return f"""<h2 id="alternatives">가성비 대체템 비교 — {e(it['name'])}의 현실적인 대체템은 무엇인가요?</h2>
+{answer}
 <p>원착장이 예산을 넘거나 품절일 때, 같은 용도로 비교할 수 있는 아이템입니다. 아래 가격은 해당 방송이 나온 시점의 판매처 표기이며, 지금은 달라졌을 수 있습니다.</p>
 <div class="table-wrap"><table class="cmp alt-compare">
   <caption>{e(person_label(it['person']))} · {e(program_label(it['program']))} {e(it['episode'])} 대체 아이템 (가격은 확인 시점 기준)</caption>
@@ -964,16 +1099,16 @@ def item_page(it):
     spec_rows = "".join(f"<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>" for k, v in it["specs"].items())
     pros = "".join(f"<li>{e(x)}</li>" for x in it["pros"])
     cons = "".join(f"<li>{e(x)}</li>" for x in it["cons"])
-    fit_rows = "".join(f"<tr><th scope=\"row\">{e(f['who'])}</th><td>{e(f['advice'])}</td></tr>" for f in it["fit"])
+    fit_rows = "".join("<tr><th scope=\"row\">%s</th>%s</tr>" % (e(f['who']), td("권장 기준", e(f['advice']))) for f in it["fit"])
 
     siblings = [x for x in ITEMS if x["category"] == it["category"] and x["slug"] != it["slug"]]
     sibling_rows = "".join(
         "<tr>"
-        f'<td><a href="{e(root + "items/" + s["slug"] + ".html")}">{e(s["name"])}</a></td>'
-        f'<td>{e(program_label(s["program"]))} {e(s["episode"])}</td>'
-        f'<td class="num">{e(s["price_note"])}</td>'
-        f'<td>{e(s["summary_line"])}</td>'
-        "</tr>"
+        + td("아이템", '<a href="%s">%s</a>' % (e(root + "items/" + s["slug"] + ".html"), e(s["name"])), "cell-name")
+        + td("방송", "%s %s" % (e(program_label(s["program"])), e(s["episode"])))
+        + td("가격", e(s["price_note"]), "num")
+        + td("요약", e(s["summary_line"]))
+        + "</tr>"
         for s in siblings
     )
     sibling_table = (
@@ -985,6 +1120,54 @@ def item_page(it):
 
     intro = "".join(f"<p>{e(p)}</p>" for p in it["intro"])
     title = f"{it['name']} — {person_label(it['person'])} {program_label(it['program'])} {it['episode']} 착장 | {SITE['name']}"
+
+    # ---- v3: GEO 질문형 소제목 + 직답 -------------------------------------------------
+    brand = it["original"]["brand"]
+    model = it["original"]["model"]
+    alts = it.get("alternatives", [])
+    alt0 = alts[0] if alts else None
+    fit0 = it["fit"][0] if it.get("fit") else None
+    hero = (
+        '<figure class="item-hero">'
+        + side_image(it, root, lazy=False)
+        + '<figcaption>%s · <a href="%s" target="_blank" rel="noopener nofollow">판매처 원본 보기</a></figcaption></figure>'
+        % (e(it["image_credit"]), e(it["image_source"]))
+    )
+    qa_pairs = [
+        ("%s은 어느 브랜드 제품인가요?" % it["name"],
+         "%s %s이며, 확인 판매가는 %s입니다." % (brand, model, it["original"]["price"])),
+        ("%s이 입은 게 맞나요?" % person_label(it["person"]),
+         "네. %s %s %s 방송에서 %s이(가) 착용한 장면으로 확인했습니다."
+         % (program_label(it["program"]), it["episode"], date_text(it["air_date"]), person_label(it["person"]))),
+        ("가성비 대체템은 무엇인가요?",
+         ("%s %s(%s) 등 %d개를 비교했습니다." % (alt0["brand"], alt0["product"], alt0["price"], len(alts))) if alt0
+         else "대체템 정보를 준비 중입니다."),
+        ("어떤 체형에 잘 맞나요?",
+         ("%s 기준으로 고르면 실패가 적습니다." % fit0["who"].rstrip()) if fit0 else "상세 페이지의 체형별 기준을 참고하세요."),
+    ]
+    qa = qa_box("한눈에 답하는 세 가지", qa_pairs[:3])
+    brand_q = (
+        '<h2 id="brand">%s이(가) %s %s에서 착용한 %s은 어느 브랜드인가요?</h2>'
+        % (e(person_label(it["person"])), e(program_label(it["program"])), e(it["episode"]), e(it["name"]))
+        + direct_answer("%s %s이고, 확인 판매가는 %s입니다(%s). 취급 판매처는 %s입니다."
+                        % (e(brand), e(model), e(it["original"]["price"]),
+                           e(it["original"]["price_note"]), e(it["original"]["where"])))
+    )
+    spec_q = (
+        '<h2 id="specs">원착장 스펙 요약 — %s %s은 어떤 제품인가요?</h2>' % (e(brand), e(model))
+        + direct_answer("%s는 %s으로 분류되는 %s 아이템입니다. 핵심 스펙은 아래 표와 같습니다."
+                        % (e(model), e(category_label(it["category"])), e(band_label(it["price_band"]))))
+    )
+    fit_q = (
+        '<h2 id="fit">체형·상황별 선택 기준 — %s은 어떤 체형·상황에 잘 맞나요?</h2>' % e(it["name"])
+        + direct_answer(("%s 기준에 특히 잘 맞습니다. %s" % (e(fit0["who"]), e(fit0["advice"]))) if fit0
+                        else "체형과 착용 상황에 따라 권장 기준이 달라집니다.")
+    )
+    cta_btn = ('<a class="btn btn-primary btn-block" href="%s" target="_blank" rel="noopener sponsored nofollow" %s>'
+               '쿠팡에서 가격 확인 <span class="arrow">→</span></a>'
+               % (e(cp), track_attr(track_label(it), "coupang")))
+    side_btn = ('<a class="btn btn-primary btn-block" href="%s" target="_blank" rel="noopener sponsored nofollow" %s>'
+                '가격 확인</a>' % (e(cp), track_attr(track_label(it), "coupang")))
 
     body = f"""<div class="wrap">
   <nav class="breadcrumb" aria-label="위치"><ol>
@@ -1009,10 +1192,14 @@ def item_page(it):
 
   <div class="layout-article">
     <article class="article">
+      {hero}
+
+      {qa}
+
       <div class="cta-box" id="buy">
         <h3>{e(it['name'])} — 오늘 가격 확인</h3>
         <p>{e(it['summary_line'])} 원착장 확인가는 {e(it['original']['price'])}이며, 현재 가격은 판매처에 따라 다릅니다.</p>
-        <a class="btn btn-primary btn-block" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow">쿠팡에서 가격 확인 <span class="arrow">→</span></a>
+        {cta_btn}
         {naver_button(it['slug'])}
         {alt_shops_html(it['slug'], it['name'])}
         <p class="price-note">{e(CP_NAME)}·{e(NAVER_NAME)} 활동의 일환으로 일정액의 수수료를 받을 수 있으며, 구매 가격에는 영향이 없습니다.</p>
@@ -1022,9 +1209,11 @@ def item_page(it):
 
       {keyword_block(it)}
 
+      {brand_q}
+
       {broadcast_box(it)}
 
-      <h2 id="specs">원착장 스펙 요약</h2>
+      {spec_q}
       <dl class="spec-grid">{spec_rows}</dl>
 
       <h2 id="proscons">장점과 단점</h2>
@@ -1037,7 +1226,7 @@ def item_page(it):
         </div>
       </div>
 
-      <h2 id="fit">체형·상황별 선택 기준</h2>
+      {fit_q}
       <div class="table-wrap"><table class="cmp">
         <caption>같은 제품도 체형과 착용 상황에 따라 만족도가 달라집니다.</caption>
         <thead><tr><th scope="col">체형·상황</th><th scope="col">권장 기준</th></tr></thead>
@@ -1047,8 +1236,6 @@ def item_page(it):
 
       {sibling_table}
 
-      {video_block(it['name'] + ' 방송 장면', it.get('review_search', it['name']), it.get('review_video_id', ''), root)}
-
       <h2 id="faq">자주 묻는 질문</h2>
       {faq_block(it['faq'])}
 
@@ -1057,6 +1244,8 @@ def item_page(it):
         <p>{e(guide['title']) if guide else '관련 가이드'}에서 같은 회차의 다른 착장과 대체템을 함께 볼 수 있습니다.</p>
         {f'<a class="btn btn-primary" href="{e(root + "items/" + guide["slug"] + ".html")}">{e(guide["nav_title"])} 가이드 보기 <span class="arrow">→</span></a>' if guide else ''}
       </div>
+
+      {video_block(it['name'] + ' 방송 장면', it.get('review_search', it['name']), it.get('youtube_id', ''), root, it.get('youtube_relation', ''), it.get('youtube_channel', ''))}
     </article>
 
     <aside>
@@ -1072,7 +1261,7 @@ def item_page(it):
           <li><a href="#faq">자주 묻는 질문</a></li>
         </ol>
         <div class="side-cta">
-          <a class="btn btn-primary btn-block" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow">가격 확인</a>
+          {side_btn}
           {naver_button(it['slug'])}
           <p class="side-note">{e(CP_NAME)}·{e(NAVER_NAME)} 링크 · 구매 가격에는 영향이 없습니다.</p>
         </div>
@@ -1099,6 +1288,7 @@ def item_page(it):
         "brand": {"@type": "Brand", "name": it["original"]["brand"]},
         "description": it["summary_line"],
         "url": absolute(path),
+        "image": absolute(it["image"]),
     }
     if price_num and ("원" in it["original"]["price"]):
         product_ld["offers"] = {
@@ -1120,7 +1310,7 @@ def item_page(it):
             "author": {"@type": "Organization", "name": SITE["author"]},
             "publisher": {"@type": "Organization", "name": SITE["name"]},
             "mainEntityOfPage": absolute(path),
-            "image": absolute(SITE["ogImage"]),
+            "image": absolute(it["image"]),
             "articleSection": category_label(it["category"]),
             "keywords": ", ".join([it["name"], program_label(it["program"]), person_label(it["person"])] + it.get("tags", [])),
         },
@@ -1152,6 +1342,7 @@ def item_page(it):
         keywords=", ".join([it["name"], it["original"]["model"], program_label(it["program"]),
                             person_label(it["person"])] + it.get("appearance_keywords", []) + it.get("tags", [])),
         og_type="article",
+        og_image=it["image"],
     )
 
 
@@ -1178,8 +1369,7 @@ def about_page():
     </div>
 
     <h2 id="policy">수익화·검수 원칙</h2>
-    <p>이 사이트는 두 가지 방식으로 운영됩니다. 첫째, 쿠팡 파트너스·네이버 쇼핑 커넥트 등 제휴 마케팅입니다. 상품 링크를 통해 구매가 이루어지면 구매처로부터 일정액의 수수료를 받습니다. 이 수수료는 구매 가격에 영향을 주지 않으며, 순위나 평가를 바꾸지 않습니다. 둘째, 구글 애드센스를 통한 디스플레이 광고입니다. 광고는 콘텐츠와 분리되어 표시되며, 광고주가 콘텐츠 내용에 관여하지 않습니다.</p>
-    <p>제휴 링크는 쿠팡과 네이버 쇼핑 어느 쪽으로 연결되든 같은 기준으로 표기합니다. 아이템별로 제휴 링크가 설정된 경우에만 해당 구매 버튼을 노출하며, 설정되지 않은 구매처는 검색 링크로만 안내합니다.</p>
+    <p>이 사이트는 두 가지 방식으로 운영됩니다. 첫째, 쿠팡 파트너스 등 제휴 마케팅입니다. 상품 링크를 통해 구매가 이루어지면 구매처로부터 일정액의 수수료를 받습니다. 이 수수료는 구매 가격에 영향을 주지 않으며, 순위나 평가를 바꾸지 않습니다. 둘째, 구글 애드센스를 통한 디스플레이 광고입니다. 광고는 콘텐츠와 분리되어 표시되며, 광고주가 콘텐츠 내용에 관여하지 않습니다.</p>
     <p>모든 제휴 링크에는 대가성 고지 문구를 페이지 상단과 하단에 표시합니다. 방송·가격 정보는 공개된 자료와 판매처 표기를 바탕으로 정리하며, 오류를 발견하면 문의를 통해 알려 주시면 확인 후 수정합니다.</p>
 
     <h2>콘텐츠 제작 방식</h2>
@@ -1231,9 +1421,8 @@ def privacy_page():
     </ul>
     <p>본 사이트는 이용자의 동의 없이 민감한 개인정보를 광고 사업자에게 제공하지 않습니다.</p>
 
-    <h2>4. 제휴 마케팅(쿠팡 파트너스·네이버 쇼핑 커넥트)</h2>
+    <h2>4. 제휴 마케팅(쿠팡 파트너스)</h2>
     <p>본 사이트의 일부 링크는 쿠팡 파트너스 활동의 일환으로, 링크를 통해 구매가 이루어지면 운영자가 일정액의 수수료를 받습니다. 제휴 링크를 클릭하면 쿠팡의 쿠키가 설정될 수 있으며, 해당 쿠키는 쿠팡의 개인정보처리방침에 따라 처리됩니다.</p>
-    <p>네이버 쇼핑 커넥트 활동의 일환으로 제공되는 링크도 같습니다. 해당 링크를 클릭하면 네이버의 쿠키가 설정될 수 있으며, 쿠키는 네이버의 개인정보처리방침에 따라 처리됩니다.</p>
 
     <h2>5. 접속 통계 도구</h2>
     <p>방문 통계를 위해 구글 애널리틱스(GA4)를 사용할 수 있습니다. 이 도구는 쿠키를 통해 익명화된 이용 정보를 수집하며, 개인을 식별하는 정보는 수집하지 않습니다. 통계 수집을 원하지 않으시면 <a href="https://tools.google.com/dlpage/gaoptout?hl=ko" target="_blank" rel="noopener nofollow">구글 애널리틱스 차단</a> 브라우저 부가기능을 설치하실 수 있습니다.</p>
@@ -1278,7 +1467,7 @@ def terms_page():
     <p>방송 정보·가격·재고·스펙은 작성 시점의 공개 정보를 바탕으로 하며, 이후 변경될 수 있습니다. 사이트는 표기된 가격과 실제 판매 가격의 차이에 대해 책임지지 않습니다. 방송 착용 사실은 브랜드·소속사의 공식 확인 전까지 ‘방송 화면 대조’ 기준입니다.</p>
 
     <h2>제3조 (제휴 마케팅 고지)</h2>
-    <p>사이트는 쿠팡 파트너스·네이버 쇼핑 커넥트 등 제휴 마케팅 프로그램에 참여합니다. 제휴 링크를 통해 상품을 구매하시면 사이트 운영자가 구매처로부터 일정액의 수수료를 지급받을 수 있습니다. 이는 구매 가격에 영향을 주지 않습니다.</p>
+    <p>사이트는 쿠팡 파트너스 등 제휴 마케팅 프로그램에 참여합니다. 제휴 링크를 통해 상품을 구매하시면 사이트 운영자가 구매처로부터 일정액의 수수료를 지급받을 수 있습니다. 이는 구매 가격에 영향을 주지 않습니다.</p>
     <p>사이트는 제휴 수수료를 이유로 특정 상품의 평가를 높이거나 순위를 조정하지 않습니다.</p>
 
     <h2>제4조 (지식재산권)</h2>
@@ -1487,7 +1676,7 @@ def main():
     if at:
         written.append(write("ads.txt", at))
 
-    key = CFG.get("verification", {}).get("indexNowKey") or ""
+    key = (CFG.get("indexnowKey") or CFG.get("verification", {}).get("indexNowKey") or "").strip()
     if key:
         written.append(write(key + ".txt", key + "\n"))
 

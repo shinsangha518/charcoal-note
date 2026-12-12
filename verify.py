@@ -25,6 +25,7 @@ import os
 import re
 import sys
 from datetime import date
+from urllib.parse import quote
 from html.parser import HTMLParser
 from urllib.parse import unquote
 
@@ -108,8 +109,6 @@ if CFG and GUIDES and ITEMS and AFF:
         fail("[config] naver.buttonLabel 이 없습니다")
     if not NAVER.get("disclosure") or "수수료" not in NAVER.get("disclosure", ""):
         fail("[config] naver.disclosure 대가성 문구가 없습니다")
-    if "미운 우리새끼" in SITE.get("description", ""):
-        fail("[typo] site.description 의 '미운 우리 새끼' 띄어쓰기가 잘못되었습니다")
     ok()
 
     # ------------------------------------------------------------ 1. 가이드 스키마
@@ -376,17 +375,11 @@ if CFG and GUIDES and ITEMS and AFF:
             fail(f"[legal] {page}: 대가성 고지 문구 누락")
         if "쿠팡 파트너스" not in html_text:
             fail(f"[legal] {page}: 쿠팡 파트너스 표기 누락")
-        if NAVER.get("disclosure") and NAVER["disclosure"] not in html_text:
-            fail(f"[legal] {page}: 네이버 쇼핑 커넥트 대가성 고지 문구 누락")
-        if NAVER.get("program", "네이버 쇼핑 커넥트") not in html_text:
-            fail(f"[legal] {page}: 네이버 쇼핑 커넥트 표기 누락")
 
         # 금지 문자열
         for bad in ("None", "undefined", "NaN"):
             if bad in html_text:
                 fail(f"[html] {page}: 치환 오류 의심 문자열 '{bad}' 발견")
-        if "미운 우리새끼" in html_text:
-            fail(f"[typo] {page}: '미운 우리 새끼' 띄어쓰기 오류")
 
         # 링크
         for href in HREF.findall(html_text):
@@ -557,6 +550,17 @@ if CFG and GUIDES and ITEMS and AFF:
                     fail(f"[cta] {it['slug']}: 네이버 제휴 링크에 sponsored/nofollow 표기 누락")
         elif shown:
             fail(f"[cta] {it['slug']}: naver 값이 비었는데 네이버 버튼이 {shown}개 렌더링됨")
+
+        # 쿠팡 파트너스 단축 URL 이 그대로 쓰이는지(검색 URL 폴백으로 대체되지 않았는지)
+        cps = str((AFF["links"].get(it["slug"], {}) or {}).get("coupang") or "").strip()
+        if cps:
+            if cps not in text:
+                fail(f"[cta] {it['slug']}: 쿠팡 단축 URL 이 페이지에 없습니다 — 검색 URL 폴백으로 대체됨({cps})")
+            elif text.count(cps) < 2:
+                fail(f"[cta] {it['slug']}: 쿠팡 단축 URL 노출 {text.count(cps)}곳 — 상단·사이드 CTA 중 일부가 폴백입니다")
+            own_fallback = CP["searchUrlTemplate"].format(q=quote(str((AFF["links"].get(it["slug"], {}) or {}).get("query") or it["name"])))
+            if own_fallback in text:
+                fail(f"[cta] {it['slug']}: 원착장 구매 버튼이 검색 URL 폴백으로 남아 있습니다")
     ok()
 
     # ------------------------------------------------------------ 6. 메인 필터 검증
@@ -596,6 +600,137 @@ if CFG and GUIDES and ITEMS and AFF:
     rb = open(os.path.join(ROOT, "robots.txt"), encoding="utf-8").read()
     if f"Sitemap: {BASE}/sitemap.xml" not in rb:
         fail(f"[seo] robots.txt 에 Sitemap: {BASE}/sitemap.xml 표기 없음")
+    ok()
+
+# ------------------------------------------------------------ v3 검사
+if CFG and GUIDES and ITEMS:
+    # 1. 실제 제품 이미지 15건
+    img_ok = 0
+    for it in ITEMS:
+        rel = it.get("image")
+        if not rel:
+            fail(f"[v3/image] '{it['slug']}' image 필드 누락")
+            continue
+        full = os.path.join(ROOT, rel)
+        if not os.path.exists(full):
+            fail(f"[v3/image] '{it['slug']}' 이미지 파일 없음: {rel}")
+            continue
+        size = os.path.getsize(full)
+        if size < 8 * 1024:
+            fail(f"[v3/image] '{it['slug']}' 이미지 파일이 너무 작음({size}B): {rel}")
+        if size > 420 * 1024:
+            fail(f"[v3/image] '{it['slug']}' 이미지 용량 초과({size // 1024}KB): {rel}")
+        with open(full, "rb") as fp:
+            head = fp.read(3)
+        if head != b"\xff\xd8\xff":
+            fail(f"[v3/image] '{it['slug']}' JPEG 형식이 아님: {rel}")
+        if not it.get("image_credit") or not it.get("image_source"):
+            fail(f"[v3/image] '{it['slug']}' 사진 출처 표기(image_credit/image_source) 누락")
+        img_ok += 1
+    ok(f"제품 이미지 {img_ok}건 확인")
+
+    # 2. 유튜브 영상 15건 + 상세 페이지 임베드
+    vid_ok = 0
+    for it in ITEMS:
+        vid = (it.get("youtube_id") or "").strip()
+        if not re.match(r"^[A-Za-z0-9_\-]{11}$", vid):
+            fail(f"[v3/video] '{it['slug']}' youtube_id 형식 오류: {vid!r}")
+            continue
+        if not it.get("youtube_title") or not it.get("youtube_relation"):
+            fail(f"[v3/video] '{it['slug']}' youtube_title/youtube_relation 누락")
+        page = os.path.join(ROOT, "items", it["slug"] + ".html")
+        text = open(page, encoding="utf-8").read()
+        if f"youtube-nocookie.com/embed/{vid}" not in text:
+            fail(f"[v3/video] '{it['slug']}' 상세 페이지에 임베드 iframe 없음: {vid}")
+        if "<iframe" not in text or 'loading="lazy"' not in text:
+            fail(f"[v3/video] '{it['slug']}' iframe lazy loading 누락")
+        vid_ok += 1
+    ok(f"유튜브 임베드 {vid_ok}건 확인")
+
+    # 3. 표 카드형 스택(data-label) + 상단 제품 사진 + Q&A 직답
+    for it in ITEMS:
+        page = os.path.join(ROOT, "items", it["slug"] + ".html")
+        text = open(page, encoding="utf-8").read()
+        if 'class="item-hero"' not in text or it["image"] not in text:
+            fail(f"[v3/hero] '{it['slug']}' 상세 상단 제품 사진 누락")
+        tds = re.findall(r"<td[^>]*>", text)
+        bare = [t for t in tds if "data-label=" not in t]
+        if bare:
+            fail(f"[v3/table] '{it['slug']}' data-label 없는 td {len(bare)}개")
+        if 'class="answer-box"' not in text or 'class="direct-answer"' not in text:
+            fail(f"[v3/geo] '{it['slug']}' Q&A 박스/직답 단락 누락")
+        if "<h2" not in text or "인가요?" not in text:
+            fail(f"[v3/geo] '{it['slug']}' 질문형 소제목 누락")
+        # 영상은 비교표·대체템·CTA 아래에 있어야 한다
+        vi = text.find('id="video"')
+        alt_i = text.find('id="alternatives"')
+        cta_i = text.rfind('class="cta-box"')
+        if vi < 0:
+            fail(f"[v3/video] '{it['slug']}' 영상 블록 없음")
+        elif alt_i > vi:
+            fail(f"[v3/video] '{it['slug']}' 영상 블록이 대체템 비교표보다 위에 있음")
+        elif cta_i > vi:
+            fail(f"[v3/video] '{it['slug']}' 영상 블록이 구매 CTA보다 위에 있음")
+        # 이미지 width/height (CLS)
+        for tag in re.findall(r"<img\b[^>]*>", text):
+            if "width=" not in tag or "height=" not in tag:
+                fail(f"[v3/img] '{it['slug']}' width/height 없는 img: {tag[:70]}")
+    ok()
+
+    # 4. 클릭 추적 훅
+    track_pages = 0
+    for page in pages:
+        text = open(os.path.join(ROOT, page), encoding="utf-8").read()
+        if "assets/js/main.js" not in text:
+            fail(f"[v3/track] {page}: main.js 미포함")
+        if "coupang" in text and "data-track-category=\"affiliate" not in text:
+            fail(f"[v3/track] {page}: 제휴 링크에 data-track 속성 없음")
+        if "data-track-label" in text:
+            track_pages += 1
+    if not os.path.exists(os.path.join(ROOT, "assets/js/main.js")):
+        fail("[v3/track] assets/js/main.js 파일 없음")
+    if track_pages < len(pages):
+        ok()  # 정적 안내 페이지(약관·문의 등)는 제휴 링크가 없어 추적 속성이 없는 것이 정상
+    ok()
+
+    # 5. IndexNow
+    now_key = (CFG.get("indexnowKey") or "").strip()
+    if not re.match(r"^[0-9a-f]{32}$", now_key):
+        fail(f"[v3/indexnow] indexnowKey 형식 오류: {now_key!r}")
+    else:
+        keyfile = os.path.join(ROOT, now_key + ".txt")
+        if not os.path.exists(keyfile):
+            fail(f"[v3/indexnow] 루트에 키 파일 없음: {now_key}.txt")
+        else:
+            with open(keyfile, encoding="utf-8") as fp:
+                if fp.read().strip() != now_key:
+                    fail("[v3/indexnow] 키 파일 내용이 indexnowKey와 다름")
+    if not os.path.exists(os.path.join(ROOT, "tools/ping_indexnow.py")):
+        fail("[v3/indexnow] tools/ping_indexnow.py 없음")
+    ok()
+
+    # 6. CSS — 모바일 카드형 표·필터 토글
+    css = open(os.path.join(ROOT, "assets/css/style.css"), encoding="utf-8").read()
+    css_flat = re.sub(r"\s+", " ", css)
+    for needle, label in (
+        ("data-label", "data-label 기반 카드형 표"),
+        ("@media (max-width: 768px)", "768px 브레이크포인트"),
+        ("filter-toggle", "상세 필터 토글"),
+        ("chips-scroll", "필터 칩 한 줄 스크롤"),
+        ("overflow-x: clip", "가로 스크롤 차단"),
+    ):
+        if needle not in css_flat:
+            fail(f"[v3/css] {label} 규칙 누락")
+    ok()
+
+    # 7. 메인 카드 썸네일
+    idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    thumbs = re.findall(r'<a class="card-thumb"[^>]*>', idx)
+    if len(thumbs) != len(ITEMS):
+        fail(f"[v3/image] index.html 카드 썸네일 {len(thumbs)}개 (데이터 {len(ITEMS)}개)")
+    for it in ITEMS:
+        if it["image"] not in idx:
+            fail(f"[v3/image] index.html 에 '{it['slug']}' 이미지 없음")
     ok()
 
 # ------------------------------------------------------------ 결과

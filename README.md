@@ -61,10 +61,7 @@ cd /tmp/qa-root && python3 -m http.server 8000
 2. `data/affiliate-links.json`의 `links`에 **같은 slug**로 `query`를 넣습니다.
    `coupang` 값이 비어 있으면 검색 URL로 대체되고 `lptag=AF9036274`가 자동 부착됩니다.
 3. 쿠팡 파트너스에서 상품 단축 URL을 복사해 `coupang`에 넣습니다(선택, 권장).
-4. 네이버 쇼핑 커넥트에서 발급받은 링크를 같은 항목의 `naver`에 넣습니다(선택).
-   값이 있으면 아이템 상세의 구매 영역(본문 CTA·사이드바)에 초록색 **‘네이버 쇼핑에서 보기’** 제휴 버튼이 자동 생성되고,
-   빈 문자열이면 버튼을 만들지 않습니다. 15개 아이템 모두 `naver` 키를 유지하고, 링크가 없으면 `"naver": ""`로 둡니다.
-5. `python3 build.py && python3 verify.py` → 커밋/푸시.
+4. `python3 build.py && python3 verify.py` → 커밋/푸시.
 
 필수 필드(요약):
 
@@ -104,8 +101,7 @@ cd /tmp/qa-root && python3 -m http.server 8000
 | `site.contactEmail` | 문의 페이지·푸터에 노출되는 주소 (`8s8h8@naver.com`) |
 | `taxonomy.programs` / `taxonomy.people` | 메인 필터·방송 정보 라벨 |
 | `coupang.partnerTag` | `AF9036274` (쿠팡 파트너스 추적 코드) |
-| `coupang.disclosure` | 공정위 대가성 고지 문구 — 쿠팡 파트너스 문장 (모든 페이지 상단·푸터 자동 삽입) |
-| `naver.buttonLabel` / `naver.disclosure` | 네이버 쇼핑 커넥트 버튼 문구·대가성 고지 문장 (쿠팡 문장과 함께 푸터에 들어감) |
+| `coupang.disclosure` | 공정위 대가성 고지 문구 (모든 페이지 상단·푸터 자동 삽입) |
 | `adsense.client` / `adsense.slots` | 애드센스 승인 후 입력 시 광고 자동 삽입 |
 | `analytics.ga4MeasurementId` | `G-XXXXXXX` 입력 시 GA4 스크립트 자동 삽입 |
 | `verification.*` | 구글·네이버 소유확인, IndexNow 키 |
@@ -113,7 +109,6 @@ cd /tmp/qa-root && python3 -m http.server 8000
 ## 6. 배포 전 체크
 
 - [ ] `affiliate-links.json`의 `coupang` 15건 (상품 단축 URL) — 현재는 검색 URL + lptag로 동작
-- [ ] `affiliate-links.json`의 `naver` 15건 (네이버 쇼핑 커넥트 링크) — 현재는 모두 빈 값이라 버튼이 숨겨져 있음
 - [ ] 애드센스 승인 후 `adsense.client`·`slots`, GA4 ID
 - [ ] 구글 서치콘솔·네이버 서치어드바이저 소유확인 코드
 - [ ] 사이트맵 제출: `https://shinsangha518.github.io/charcoal-note/sitemap.xml`
