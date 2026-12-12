@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="스타일링 아이콘">
+  <g fill="none" stroke="#f0e6d3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="42" y="34" width="12" height="42" rx="3"/>
+    <path d="M42 42h12M42 68h12"/>
+    <rect x="36" y="24" width="24" height="10" rx="2"/>
+    <circle cx="48" cy="62" r="5"/>
+    <path d="M62 30h14v10H62z"/>
+  </g>
+</svg>

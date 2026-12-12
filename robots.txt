@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+Disallow: /guide.html
+
+Sitemap: https://shinsangha518.github.io/charcoal-note/sitemap.xml

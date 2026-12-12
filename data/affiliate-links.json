@@ -1,0 +1,155 @@
+{
+  "meta": {
+    "updated": "2026-12-12",
+    "note": "제휴 링크의 단일 관리 파일. coupang 값이 비어 있으면 affiliate 키의 query로 쿠팡 검색 URL을 만들고 partnerTag(lptag)를 자동 부착합니다. 발행 전에 실제 상품 단축 URL(link.coupang.com/a/XXXX)로 바꾸면 그 링크가 그대로 사용됩니다.",
+    "howToAdd": [
+      "1) items.json에 아이템(또는 guides.json에 가이드)을 추가합니다.",
+      "2) 이 파일 links 아래에 같은 키로 항목을 추가하고 query(검색어)를 적습니다.",
+      "3) 쿠팡 파트너스에서 상품 링크를 복사해 coupang 값에 넣습니다. 단축 URL은 lptag가 이미 포함되어 있어 그대로 사용됩니다.",
+      "4) python3 build.py → python3 verify.py 순서로 실행하면 모든 페이지에 반영됩니다."
+    ]
+  },
+  "fallback": {
+    "coupangSearch": "https://www.coupang.com/np/search?q={q}"
+  },
+  "links": {
+    "wool-single-coat": {
+      "query": "남자 울 싱글 코트",
+      "coupang": "",
+      "official": "",
+      "note": "울 함량 60% 이상 확인"
+    },
+    "padded-blazer": {
+      "query": "남자 패딩 블레이저",
+      "coupang": "",
+      "official": "",
+      "note": "충전재·두께 표기 확인"
+    },
+    "short-down-parka": {
+      "query": "남자 숏 다운 파카",
+      "coupang": "",
+      "official": "",
+      "note": "필파워·방수 표기 확인"
+    },
+    "penny-loafer": {
+      "query": "남자 페니 로퍼",
+      "coupang": "",
+      "official": "",
+      "note": "가죽·라스트(발볼) 확인"
+    },
+    "straight-tip-derby": {
+      "query": "남자 스트레이트팁 더비",
+      "coupang": "",
+      "official": "",
+      "note": "굽 높이 2.5~3cm 확인"
+    },
+    "oxford-dress-shoe": {
+      "query": "남자 옥스퍼드 구두",
+      "coupang": "",
+      "official": "",
+      "note": "스트레이트 팁·발등 여유 확인"
+    },
+    "comfort-derby": {
+      "query": "남자 컴포트 더비 슈즈",
+      "coupang": "",
+      "official": "",
+      "note": "쿠션·와이드 라스트 확인"
+    },
+    "commuter-backpack": {
+      "query": "남자 직장인 백팩 15인치",
+      "coupang": "",
+      "official": "",
+      "note": "노트북 수납·등판 통기 확인"
+    },
+    "leather-briefcase": {
+      "query": "남자 가죽 브리프케이스",
+      "coupang": "",
+      "official": "",
+      "note": "A4 수납·무게 확인"
+    },
+    "tote-bag": {
+      "query": "남자 가죽 토트백",
+      "coupang": "",
+      "official": "",
+      "note": "어깨끈 길이·바닥판 확인"
+    },
+    "bifold-wallet": {
+      "query": "남자 반지갑 소가죽",
+      "coupang": "",
+      "official": "",
+      "note": "카드 슬롯 수 확인"
+    },
+    "card-wallet": {
+      "query": "남자 카드지갑",
+      "coupang": "",
+      "official": "",
+      "note": "RFID 차단 여부 확인"
+    },
+    "money-clip": {
+      "query": "남자 머니클립",
+      "coupang": "",
+      "official": "",
+      "note": "스테인리스·가죽 타입 비교"
+    },
+    "knit-under5": {
+      "query": "남자 라운드 니트",
+      "coupang": "",
+      "official": "",
+      "note": "혼용률·게이지 확인"
+    },
+    "knit-under15": {
+      "query": "남자 캐시미어 니트",
+      "coupang": "",
+      "official": "",
+      "note": "캐시미어 함량 확인"
+    },
+    "oxford-under5": {
+      "query": "남자 옥스포드 셔츠",
+      "coupang": "",
+      "official": "",
+      "note": "옥스퍼드 원단 조직 확인"
+    },
+    "oxford-under15": {
+      "query": "남자 옥스포드 셔츠 셔츠메이커",
+      "coupang": "",
+      "official": "",
+      "note": "봉제·카라 형태 확인"
+    },
+    "leather-belt": {
+      "query": "남자 가죽 벨트",
+      "coupang": "",
+      "official": "",
+      "note": "폭 3~3.5cm·버클 색상 확인"
+    },
+    "leather-strap-watch": {
+      "query": "남자 가죽 시계",
+      "coupang": "",
+      "official": "",
+      "note": "케이스 38~40mm 확인"
+    },
+    "metal-bracelet-watch": {
+      "query": "남자 메탈 시계",
+      "coupang": "",
+      "official": "",
+      "note": "줄 조절·케이스 두께 확인"
+    },
+    "knit-setup": {
+      "query": "남자 니트 셋업",
+      "coupang": "",
+      "official": "",
+      "note": "상·하의 단품 판매 여부 확인"
+    },
+    "cotton-slacks": {
+      "query": "남자 코튼 슬랙스",
+      "coupang": "",
+      "official": "",
+      "note": "밑위·기장 확인"
+    },
+    "white-sneakers": {
+      "query": "남자 흰색 스니커즈",
+      "coupang": "",
+      "official": "",
+      "note": "가죽·메쉬 소재 구분"
+    }
+  }
+}

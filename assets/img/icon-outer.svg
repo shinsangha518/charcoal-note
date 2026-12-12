@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="아우터 아이콘">
+  <g fill="none" stroke="#f0e6d3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 26 48 20l14 6 12 10-7 9-5-4v31H34V41l-5 4-7-9z"/>
+    <path d="M48 20v18M40 30l8 8 8-8"/>
+    <path d="M44 60h8"/>
+  </g>
+  <circle cx="48" cy="34" r="1.6" fill="#9a7b46"/>
+  <circle cx="48" cy="42" r="1.6" fill="#9a7b46"/>
+</svg>
