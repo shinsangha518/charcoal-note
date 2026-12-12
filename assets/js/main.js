@@ -1,7 +1,13 @@
 /* ==========================================================================
-   차콜노트 CHARCOAL NOTE — v4 UI 훅
+   차콜노트 CHARCOAL NOTE — v5 UI 훅
    1) 모바일 상세 필터 접기/펼치기
-   2) 전환 링크 클릭 이벤트 분리 — original_click / alternative_click (GA4 gtag)
+   2) 제휴 버튼 클릭 전용 GA4 이벤트
+      - 원상품/공식 버튼  → click_original_product
+      - 대체템/추천 버튼  → click_alternative_product
+      버튼 HTML의 data-track(이벤트명)·data-track-category(original|alternative)를
+      document 위임(capture)으로 잡아 gtag('event', …)로 보낸다.
+   확인용: 주소 끝에 ?ga_debug=1 을 붙이면 debug_mode 파라미터가 함께 전송되어
+      GA4 관리 > DebugView 에서 클릭 이벤트를 실시간으로 볼 수 있다.
    ========================================================================== */
 (function () {
   "use strict";
@@ -30,70 +36,113 @@
     if (btn && bar) setExpanded(bar, btn, false);
   });
 
-  /* ---------------------------------------------------------------- 2. 클릭 이벤트 분리 */
-  /* data-track-category 값으로 GA4 이벤트 이름을 나눈다.
-     - original    → original_click    (원착장 버튼: 쿠팡 파트너스 링크)
-     - alternative → alternative_click (대체 상품 버튼·링크) */
+  /* ---------------------------------------------------------------- 2. 제휴 버튼 클릭 이벤트 */
+  /* data-track-category 값 → GA4 이벤트 이름 (data-track 속성이 있으면 그 값을 우선한다) */
   var EVENT_NAME = {
-    original: "original_click",
-    alternative: "alternative_click",
-    affiliate: "affiliate_click",
-    "affiliate-alternative": "alternative_click"
+    original: "click_original_product",
+    alternative: "click_alternative_product"
+  };
+  var KNOWN_EVENT = {
+    click_original_product: "original",
+    click_alternative_product: "alternative"
   };
 
-  function eventNameFor(category) {
-    return EVENT_NAME[category] || "affiliate_click";
+  function categoryOf(el) {
+    var raw = (el.getAttribute("data-track-category") || "").trim().toLowerCase();
+    if (raw === "alternative" || raw === "alternative_product" || raw === "affiliate-alternative") return "alternative";
+    if (raw === "original" || raw === "original_product" || raw === "affiliate") return "original";
+    var explicit = (el.getAttribute("data-track") || "").trim();
+    return KNOWN_EVENT[explicit] || "";
   }
 
-  function track(payload) {
-    var eventName = eventNameFor(payload.category);
+  function eventNameFor(el, category) {
+    var explicit = (el.getAttribute("data-track") || "").trim();
+    if (KNOWN_EVENT[explicit]) return explicit;
+    return EVENT_NAME[category] || EVENT_NAME.original;
+  }
+
+  function parseUrl(href) {
     try {
-      if (typeof window.gtag === "function") {
-        window.gtag("event", eventName, {
-          event_category: payload.category,
-          event_label: payload.label,
-          link_url: payload.url,
-          link_domain: payload.domain,
-          destination: payload.destination,
-          transport_type: "beacon",
-          non_interaction: false
-        });
-      }
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({
-        event: eventName,
-        click_type: payload.category,
-        event_category: payload.category,
-        event_label: payload.label,
-        click_destination: payload.destination,
-        link_url: payload.url
-      });
+      return new URL(href, window.location.href);
     } catch (e) {
-      /* 추적 실패가 링크 이동을 막지 않도록 조용히 무시 */
+      return null;
     }
   }
 
-  function domainOf(url) {
+  function clean(text, max) {
+    return String(text == null ? "" : text).replace(/\s+/g, " ").trim().slice(0, max || 100);
+  }
+
+  function wantsDebug() {
     try {
-      return new URL(url, window.location.href).hostname.replace(/^www\./, "");
+      return /(?:^|[?&])ga_debug=1(?:&|$)/.test(window.location.search);
     } catch (e) {
-      return "";
+      return false;
     }
   }
 
+  /* gtag 호출 1회 = GA4 hit 1회. gtag이 없으면(광고차단 등) 큐에 남겨 두어
+     뒤늦게 로드된 gtag이 처리할 수 있게 한다. */
+  function send(name, params) {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", name, params);
+      return true;
+    }
+    window.__charcoalNoteQueue = window.__charcoalNoteQueue || [];
+    window.__charcoalNoteQueue.push({ name: name, params: params });
+    return false;
+  }
+
+  function track(el) {
+    var category = categoryOf(el);
+    if (!category) return null;
+    var name = eventNameFor(el, category);
+    var href = el.getAttribute("href") || "";
+    var url = parseUrl(href);
+    var external = !!url && url.host !== window.location.host;
+    var label = el.getAttribute("data-track-label") || el.textContent || "";
+    var params = {
+      page_location: window.location.href,
+      page_title: document.title,
+      page_path: window.location.pathname,
+      link_url: url ? url.href : href,
+      link_domain: url ? url.hostname.replace(/^www\./, "") : "",
+      outbound: external,
+      product_type: category,
+      product_label: clean(label, 100),
+      placement: clean(el.getAttribute("data-track-placement") || "", 60),
+      destination: clean(el.getAttribute("data-track-destination") || "", 60),
+      transport_type: "beacon"
+    };
+    if (window.charcoalNoteGA4) params.send_to = window.charcoalNoteGA4;
+    if (wantsDebug()) params.debug_mode = true;
+    var sent = send(name, params);
+    return { event: name, params: params, sent: sent };
+  }
+
+  function trackedFrom(node) {
+    if (!node || !node.closest) return null;
+    var el = node.closest("[data-track-category],[data-track]");
+    if (!el) return null;
+    return categoryOf(el) ? el : null;
+  }
+
+  /* capture 단계에서 잡아, 링크 이동이나 다른 스크립트의 stopPropagation과 무관하게 전송한다. */
   document.addEventListener("click", function (ev) {
-    var a = ev.target.closest ? ev.target.closest("[data-track-category]") : null;
-    if (!a) return;
-    track({
-      action: a.getAttribute("data-track-action") || "click",
-      category: a.getAttribute("data-track-category") || "affiliate",
-      label: a.getAttribute("data-track-label") || "",
-      destination: a.getAttribute("data-track-destination") || "",
-      url: a.getAttribute("href") || "",
-      domain: domainOf(a.getAttribute("href") || "")
-    });
-  });
+    var el = trackedFrom(ev.target);
+    if (!el) return;
+    track(el);
+  }, true);
 
-  /* 외부 스크립트(애드센스·GA4)가 없어도 추적 큐가 쌓이도록 준비 */
+  /* 휠클릭(가운데 버튼)·보조 클릭도 같은 이벤트로 집계 */
+  document.addEventListener("auxclick", function (ev) {
+    if (ev.button !== 1) return;
+    var el = trackedFrom(ev.target);
+    if (!el) return;
+    track(el);
+  }, true);
+
+  /* 수동 확인·테스트용 훅 */
   window.__charcoalNoteTrack = track;
+  window.__charcoalNoteEvents = EVENT_NAME;
 })();

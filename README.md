@@ -1,4 +1,4 @@
-# 차콜노트 (CHARCOAL NOTE) v4
+# 차콜노트 (CHARCOAL NOTE) v4.1
 
 방송·유튜브에 나온 **3040 남자 출연자의 착장 아이템**을 프로그램·회차·방영일·출연자·브랜드·모델명·확인 판매가로 정리하는 정적 사이트입니다.
 방송 원착장을 확인하고, 다른 방송이나 비슷한 스타일의 **가격 부담 적은 대체 상품**까지 같은 표에서 비교합니다.
@@ -45,7 +45,18 @@ cd /tmp/qa-root && python3 -m http.server 8000
 # http://localhost:8000/charcoal-note/index.html
 ```
 
-## 3. GitHub Pages 배포 (`shinsangha518/charcoal-note`)
+## 3. GA4 제휴 버튼 전용 이벤트 (`click_original_product` / `click_alternative_product`)
+
+- 버튼 HTML에 붙는 훅은 `build.py`의 `track_attr(label, destination, category, placement)` 하나로 관리합니다.
+  - `data-track` — gtag로 보낼 GA4 이벤트 이름 (`click_original_product` | `click_alternative_product`)
+  - `data-track-category` — `original`(원상품·공식·판매처) | `alternative`(대체템·추천)
+  - `data-track-label` / `data-track-destination` / `data-track-placement` — 상품 라벨·목적지·노출 위치(카드·상단 결론·비교표·본문 하단·모바일 바 …)
+- `assets/js/main.js`가 `document` 클릭(capture)을 위임받아 `gtag('event', 이름, 파라미터)`로 전송합니다.
+  파라미터: `page_location`·`page_title`·`page_path`·`link_url`·`link_domain`·`outbound`·`product_type`·`product_label`·`placement`·`destination`·`send_to`·`transport_type`
+- GA4에서 바로 확인하려면 주소 뒤에 `?ga_debug=1`을 붙여 `debug_mode`로 전송한 뒤 GA4 관리 → DebugView를 봅니다.
+- 재검증: `python3 tools/qa_ga4_clicks.py <port> qa/ga4_click_qa.json` (Playwright 필요, 데스크톱·모바일 클릭 전수 + 실제 `en=` 전송 확인)
+
+## 4. GitHub Pages 배포 (`shinsangha518/charcoal-note`)
 
 1. 저장소 `charcoal-note`를 만들고 이 폴더의 **내용물을 루트에** 올립니다.
 2. Settings → Pages → Source: `Deploy from a branch` → Branch `main` / `/ (root)` → Save.
@@ -55,7 +66,7 @@ cd /tmp/qa-root && python3 -m http.server 8000
 > 도메인을 바꾸면 `site.domain`·`site.basePath`만 고치고 `python3 build.py`를 다시 실행하세요.
 > HTML을 직접 수정할 필요는 없습니다.
 
-## 4. 콘텐츠 추가 (방송 직후 업데이트)
+## 5. 콘텐츠 추가 (방송 직후 업데이트)
 
 ### 착장 아이템 1개 추가
 
@@ -96,7 +107,7 @@ cd /tmp/qa-root && python3 -m http.server 8000
 `data/guides.json`에 객체를 추가하고 `items`에 아이템 slug, `related`에 다른 가이드 slug를 넣습니다.
 섹션은 `id`(영문·숫자·하이픈)가 필요하고, 비교표 열 수와 행 길이가 맞아야 합니다.
 
-## 5. 설정 한 곳에서 바꾸는 것 (`data/site-config.json`)
+## 6. 설정 한 곳에서 바꾸는 것 (`data/site-config.json`)
 
 | 항목 | 설명 |
 | `site.domain` / `site.basePath` | canonical·sitemap·robots 기준 (`https://shinsangha518.github.io` + `/charcoal-note`) |
@@ -108,14 +119,14 @@ cd /tmp/qa-root && python3 -m http.server 8000
 | `analytics.ga4MeasurementId` | `G-XXXXXXX` 입력 시 GA4 스크립트 자동 삽입 |
 | `verification.*` | 구글·네이버 소유확인, IndexNow 키 |
 
-## 6. 배포 전 체크
+## 7. 배포 전 체크
 
 - [ ] `affiliate-links.json`의 `coupang` 15건 (상품 단축 URL) — 현재는 검색 URL + lptag로 동작
 - [ ] 애드센스 승인 후 `adsense.client`·`slots`, GA4 ID
 - [ ] 구글 서치콘솔·네이버 서치어드바이저 소유확인 코드
 - [ ] 사이트맵 제출: `https://shinsangha518.github.io/charcoal-note/sitemap.xml`
 
-## 7. 라이선스·표기
+## 8. 라이선스·표기
 
 콘텐츠와 코드는 사이트 운영자에게 있습니다. 브랜드명·제품명은 방송 착장을 설명하기 위한 표기이며,
 방송 영상·제품 이미지의 권리는 각 권리자에게 있습니다. 방송 착용 크레딧은 브랜드·소속사 공식 확인 전까지

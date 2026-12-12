@@ -888,11 +888,28 @@ if CFG and GUIDES and ITEMS:
     if f"gtag/js?id=G-G8C84LX3B4" not in idx:
         fail("[v4/ga4] index.html 에 GA4 스크립트가 없습니다")
     js = open(os.path.join(ROOT, "assets/js/main.js"), encoding="utf-8").read()
-    for ev in ("original_click", "alternative_click"):
+    for ev in ("click_original_product", "click_alternative_product"):
         if ev not in js:
             fail(f"[v4/ga4] main.js 에 '{ev}' 이벤트가 없습니다")
-    if "gtag(\"event\", eventName" not in js and "gtag('event', eventName" not in js:
-        fail("[v4/ga4] main.js 가 gtag('event', eventName, …) 로 전송하지 않습니다")
+    for old in ("\"original_click\"", "\"alternative_click\""):
+        if old in js:
+            fail(f"[v4/ga4] main.js 에 옛 이벤트 이름이 남아 있습니다: {old}")
+    if "gtag(\"event\", name" not in js and "gtag('event', name" not in js:
+        fail("[v4/ga4] main.js 가 gtag('event', name, …) 로 전송하지 않습니다")
+    # 버튼 HTML — data-track 값이 곧 GA4 이벤트 이름이다
+    for page in pages:
+        text = open(os.path.join(ROOT, page), encoding="utf-8").read()
+        if 'data-track-category="original"' in text and 'data-track="click_original_product"' not in text:
+            fail(f"[v5/track] {page}: 원상품 버튼에 data-track=\"click_original_product\" 없음")
+        if 'data-track-category="alternative"' in text and 'data-track="click_alternative_product"' not in text:
+            fail(f"[v5/track] {page}: 대체템 버튼에 data-track=\"click_alternative_product\" 없음")
+        # 제휴·판매처 링크(외부 쇼핑 도메인)는 추적 훅 없이 두지 않는다
+        for tag in re.findall(r'<a\b[^>]*>', text):
+            href_m = re.search(r'href="([^"]*)"', tag)
+            if not href_m or "data-track-category" in tag or "mailto:" in href_m.group(1):
+                continue
+            if re.search(r'(coupang\.com|link\.coupang\.com|musinsa\.com|search\.shopping\.naver\.com|ssg\.com)', href_m.group(1)):
+                fail(f"[v5/track] {page}: 추적 훅 없는 제휴·판매처 링크 {href_m.group(1)[:70]}")
     ok()
 
     # ---- 6. 정적 허브 페이지

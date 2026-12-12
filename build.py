@@ -12,7 +12,7 @@ v4(2026-12-12)
 - 상세 페이지: 상단 한 줄 결론(원착장 vs 비슷한 룩) → 대체템 비교표 → 편집자의 판단 → 원착장 CTA
 - 모바일(@media 768px) 하단 고정 듀얼 CTA, 푸터 하단 여백 확보
 - 홈: 착장 아이템 카드 먼저 → 주제별 착장 모음(정적 허브) → 프로그램별 가이드, 상단 통계 박스 제거
-- GA4 클릭 이벤트 분리: original_click / alternative_click
+- GA4 클릭 이벤트: 제휴 버튼 전용 `click_original_product` / `click_alternative_product` (v5, data-track 훅 + assets/js/main.js)
 
 원칙
 - 모든 내부 링크·에셋은 상대 경로. GitHub Pages 프로젝트 경로(/charcoal-note/)에서 동작하고,
@@ -294,10 +294,26 @@ def track_label(it=None, extra=""):
     return re.sub(r"[\"<>\n\r\t]+", " ", re.sub(r"\s+", " ", str(base))).strip()[:90]
 
 
-def track_attr(label, destination, category="original"):
-    """전환 버튼 클릭 추적 훅 (assets/js/main.js → gtag)"""
-    return (f'data-track-category="{e(category)}" data-track-action="click" '
-            f'data-track-label="{e(label)}" data-track-destination="{e(destination)}"')
+# v5: 제휴 버튼 전용 GA4 이벤트 이름 (data-track 속성 값 = gtag 이벤트 이름)
+TRACK_EVENT = {
+    "original": "click_original_product",
+    "alternative": "click_alternative_product",
+}
+
+
+def track_attr(label, destination, category="original", placement=""):
+    """제휴 버튼 클릭 추적 훅 (assets/js/main.js → GA4 click_original_product / click_alternative_product)
+
+    data-track            : gtag('event', …)로 보낼 GA4 이벤트 이름
+    data-track-category    : original | alternative (이벤트 이름 계산용 원본 값)
+    data-track-placement   : 버튼이 놓인 자리(카드·상단 결론·비교표·본문 하단·모바일 바 …)
+    """
+    event = TRACK_EVENT.get(category, TRACK_EVENT["original"])
+    attrs = (f'data-track="{event}" data-track-category="{e(category)}" data-track-action="click" '
+             f'data-track-label="{e(label)}" data-track-destination="{e(destination)}"')
+    if placement:
+        attrs += f' data-track-placement="{e(placement)}"'
+    return attrs
 
 
 def img_attrs(it):
@@ -346,13 +362,13 @@ def qa_box(title, pairs):
             f'  <dl class="qa">{rows}</dl>\n</div>')
 
 
-def alt_shops_html(slug, fallback_query=None, dark=False):
+def alt_shops_html(slug, fallback_query=None, dark=False, placement="alt_shops"):
     links = shop_links(slug, fallback_query)
     if not links:
         return ""
     it = ITEM_BY_SLUG.get(slug)
     parts = [f'<a href="{e(url)}" target="_blank" rel="noopener sponsored nofollow" '
-             f'{track_attr(track_label(it, slug), label)}>{e(label)}</a>'
+             f'{track_attr(track_label(it, slug), label, "original", placement)}>{e(label)}</a>'
              for label, url in links]
     return ('<p class="alt-shops"><span class="label">다른 구매처</span>'
             + '<span class="sep">·</span>'.join(parts) + "</p>")
@@ -443,7 +459,8 @@ def head(title, desc, path, root, current="", jsonld=None, keywords="", noindex=
         parts.append(
             f'<script async src="https://www.googletagmanager.com/gtag/js?id={e(ga)}"></script>'
             "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-            "gtag('js',new Date());gtag('config','%s');</script>" % e(ga)
+            "window.charcoalNoteGA4='%s';"
+            "gtag('js',new Date());gtag('config','%s');</script>" % (e(ga), e(ga))
         )
     if jsonld:
         for block in jsonld:
@@ -592,7 +609,7 @@ def guide_card(g, root):
 </a>"""
 
 
-def item_card(it, root):
+def item_card(it, root, placement="card"):
     situations = " ".join(it.get("situations", []))
     kws = " ".join(it.get("appearance_keywords", []))
     text = " ".join([it["name"], it["headline"], it["summary_line"], program_label(it["program"]),
@@ -617,9 +634,9 @@ def item_card(it, root):
   <div class="tags">{tags}</div>
   <div class="foot">
     <a class="btn btn-outline" href="{e(root + 'items/' + it['slug'] + '.html')}">착장 정보</a>
-    <a class="btn btn-primary" href="{e(coupang_url(it['slug'], it['name']))}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original')}>쿠팡에서 원착장 확인</a>
+    <a class="btn btn-primary" href="{e(coupang_url(it['slug'], it['name']))}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original', placement + '_original')}>쿠팡에서 원착장 확인</a>
   </div>
-  <a class="card-alt-link" href="{e(root + 'items/' + it['slug'] + '.html')}#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative')}>{e(alt_link_label)} →</a>
+  <a class="card-alt-link" href="{e(root + 'items/' + it['slug'] + '.html')}#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative', placement + '_alternative')}>{e(alt_link_label)} →</a>
 </article>"""
 
 
@@ -672,7 +689,7 @@ def master_table(root):
     for it in sorted(ITEMS, key=lambda x: (x["air_date"], x["program"]), reverse=True):
         href = root + "items/" + it["slug"] + ".html"
         cp = coupang_url(it["slug"], it["name"])
-        tr = track_attr(track_label(it), "coupang")
+        tr = track_attr(track_label(it), "coupang", "original", "compare_table")
         rows.append(
             "<tr>"
             + td("착장 아이템", '<a href="%s">%s</a>' % (e(href), e(it["name"])), "cell-name")
@@ -982,7 +999,7 @@ def guide_page(g):
     toc = "".join(f'<li><a href="#{e(s["id"])}">{e(s["heading"])}</a></li>' for s in g["sections"])
     sections_html = "\n".join(render_section(s) for s in g["sections"])
     summary = "".join(f"<li>{e(s)}</li>" for s in g["summary"])
-    item_cards = "".join(item_card(ITEM_BY_SLUG[s], root) for s in g["items"] if s in ITEM_BY_SLUG)
+    item_cards = "".join(item_card(ITEM_BY_SLUG[s], root, "guide_card") for s in g["items"] if s in ITEM_BY_SLUG)
     related_items = "".join(
         f'<a href="{e(root + "items/" + s + ".html")}"><span>아이템</span>{e(ITEM_BY_SLUG[s]["name"])}</a>'
         for s in g["items"] if s in ITEM_BY_SLUG
@@ -1005,7 +1022,7 @@ def guide_page(g):
     ])
     strip_btn = ('<a class="btn btn-primary" href="%s" target="_blank" rel="noopener sponsored nofollow" %s>'
                  '쿠팡에서 원착장 확인하기 <span class="arrow">→</span></a>'
-                 % (e(cta_url), track_attr(track_label(first_item, g["slug"]), "coupang", "original")))
+                 % (e(cta_url), track_attr(track_label(first_item, g["slug"]), "coupang", "original", "guide_body_cta")))
 
     body = f"""<div class="wrap">
   <nav class="breadcrumb" aria-label="위치"><ol>
@@ -1076,8 +1093,8 @@ def guide_page(g):
         <h2>목차</h2>
         <ol>{toc}</ol>
         <div class="side-cta">
-          <a class="btn btn-primary btn-block" href="{e(cta_url)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(first_item, g['slug']), 'coupang', 'original')}>쿠팡에서 원착장 확인하기</a>
-          <a class="btn btn-alt btn-block" href="#comparison">대체템 비교표 보기</a>
+          <a class="btn btn-primary btn-block" href="{e(cta_url)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(first_item, g['slug']), 'coupang', 'original', 'guide_side_original')}>쿠팡에서 원착장 확인하기</a>
+          <a class="btn btn-alt btn-block" href="#comparison" {track_attr(track_label(first_item, g['slug']), '내부_대체템', 'alternative', 'guide_side_alternative')}>대체템 비교표 보기</a>
           <p class="side-note">쿠팡 파트너스 링크 · 구매 가격에는 영향이 없습니다.</p>
         </div>
       </div>
@@ -1179,7 +1196,7 @@ def hub_page(h):
     path = "hubs/" + h["slug"] + ".html"
     items = hub_items(h)
     intro = "".join(f"<p>{e(p)}</p>" for p in h.get("intro", []))
-    cards = "".join(item_card(it, root) for it in items)
+    cards = "".join(item_card(it, root, "hub_card") for it in items)
 
     rows = []
     for it in items:
@@ -1322,7 +1339,7 @@ def broadcast_box(it):
       <div><dt>가격 기준</dt><dd>{e(o['price_note'])}</dd></div>
       <div><dt>판매처</dt><dd>{e(o['where'])}</dd></div>
     </dl>
-    <p class="alt-shops"><span class="label">원착장 판매처</span><a href="{e(o['url'])}" target="_blank" rel="noopener sponsored nofollow">제품 페이지 열기</a></p>
+    <p class="alt-shops"><span class="label">원착장 판매처</span><a href="{e(o['url'])}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), '제품 페이지', 'original', 'original_seller')}>제품 페이지 열기</a></p>
   </div>
   <p class="table-hint">브랜드·소속사의 공식 착용 크레딧이 확인되지 않은 경우, 방송 화면과 판매처 제품 정보를 대조한 ‘거의 확실’ 기준으로 표기했습니다.</p>
 </div>"""
@@ -1344,7 +1361,7 @@ def alternative_table(it):
         alabel = track_label(None, "%s_%s" % (alt["brand"], alt["product"]))
         link_html = "<br>".join(
             '<a href="%s" target="_blank" rel="noopener sponsored nofollow" %s>%s</a>'
-            % (e(u), track_attr(alabel, l, "alternative"), e(l))
+            % (e(u), track_attr(alabel, l, "alternative", "alt_table"), e(l))
             for l, u in links
         )
         rows.append(
@@ -1404,8 +1421,8 @@ def conclusion_box(it, alt_btn_label):
   </div>
   <p class="c-note">{e(note)}</p>
   <div class="c-cta">
-    <a class="btn btn-primary" id="ctaOriginal" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original')}>쿠팡에서 원착장 확인하기</a>
-    <a class="btn btn-alt" id="ctaAlternative" href="#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative')}>{e(alt_btn_label)}</a>
+    <a class="btn btn-primary" id="ctaOriginal" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original', 'conclusion_original')}>쿠팡에서 원착장 확인하기</a>
+    <a class="btn btn-alt" id="ctaAlternative" href="#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative', 'conclusion_alternative')}>{e(alt_btn_label)}</a>
   </div>
 </div>"""
 
@@ -1429,10 +1446,10 @@ def buy_block(it, alt_btn_label):
   <h3>{e(it['name'])} — 오늘 가격 확인</h3>
   <p>원착장 확인가는 {e(it['original']['price'])}입니다. 현재 가격은 판매처에 따라 다르니, 아래 두 버튼으로 원착장과 대체 상품을 나눠 확인하세요.</p>
   <div class="c-cta">
-    <a class="btn btn-primary" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original')}>쿠팡에서 원착장 확인하기</a>
-    <a class="btn btn-alt" href="#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative')}>{e(alt_btn_label)}</a>
+    <a class="btn btn-primary" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original', 'buy_original')}>쿠팡에서 원착장 확인하기</a>
+    <a class="btn btn-alt" href="#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative', 'buy_alternative')}>{e(alt_btn_label)}</a>
   </div>
-  {alt_shops_html(it['slug'], it['name'])}
+  {alt_shops_html(it['slug'], it['name'], placement='buy_alt_shops')}
   <p class="price-note">쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받을 수 있으며, 구매 가격에는 영향이 없습니다.</p>
 </div>"""
 
@@ -1442,9 +1459,9 @@ def mobile_cta_bar(it, alt_btn_label):
     cp = coupang_url(it["slug"], it["name"])
     short_alt = alt_btn_label.replace(" 비슷한 룩 보기", " 비슷한 룩").replace("대체템 비교 보기", "대체템 비교")
     return f"""<div class="mobile-cta" role="group" aria-label="원착장·대체템 바로가기">
-  <a class="mc mc-orig" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original')}>
+  <a class="mc mc-orig" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original', 'mobile_bar_original')}>
     <span class="mc-cap">원착장</span><span class="mc-txt">쿠팡에서 확인</span></a>
-  <a class="mc mc-alt" href="#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative')}>
+  <a class="mc mc-alt" href="#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative', 'mobile_bar_alternative')}>
     <span class="mc-cap">{e(short_alt)}</span><span class="mc-txt">비교표 보기</span></a>
 </div>"""
 
@@ -1492,8 +1509,8 @@ def item_page(it):
     hero = (
         '<figure class="item-hero">'
         + side_image(it, root, lazy=False)
-        + '<figcaption>%s · <a href="%s" target="_blank" rel="noopener nofollow">판매처 원본 보기</a></figcaption></figure>'
-        % (e(it["image_credit"]), e(it["image_source"]))
+        + '<figcaption>%s · <a href="%s" target="_blank" rel="noopener nofollow" %s>판매처 원본 보기</a></figcaption></figure>'
+        % (e(it["image_credit"]), e(it["image_source"]), track_attr(track_label(it), '제품 사진', 'original', 'image_credit'))
     )
     qa_pairs = [
         ("%s%s 어느 브랜드 제품인가요?" % (it["name"], josa(it["name"], "은/는")),
@@ -1619,8 +1636,8 @@ def item_page(it):
           <li><a href="#faq">자주 묻는 질문</a></li>
         </ol>
         <div class="side-cta">
-          <a class="btn btn-primary btn-block" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original')}>쿠팡에서 원착장 확인하기</a>
-          <a class="btn btn-alt btn-block" href="#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative')}>{e(alt_btn_label)}</a>
+          <a class="btn btn-primary btn-block" href="{e(cp)}" target="_blank" rel="noopener sponsored nofollow" {track_attr(track_label(it), 'coupang', 'original', 'item_side_original')}>쿠팡에서 원착장 확인하기</a>
+          <a class="btn btn-alt btn-block" href="#alternatives" {track_attr(track_label(it), '내부_대체템', 'alternative', 'item_side_alternative')}>{e(alt_btn_label)}</a>
           <p class="side-note">쿠팡 파트너스 링크 · 구매 가격에는 영향이 없습니다.</p>
         </div>
       </div>

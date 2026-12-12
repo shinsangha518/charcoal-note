@@ -1,0 +1,1011 @@
+{
+  "desktop": [
+    {
+      "id": "d-home-card-original",
+      "env": "desktop",
+      "url": "index.html",
+      "selector": "[data-track-placement=\"card_original\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/index.html",
+        "page_title": "차콜노트 — 방송·유튜브에 나온 3040 남자 착장템",
+        "page_path": "/charcoal-note/index.html",
+        "link_url": "https://link.coupang.com/a/jp4fdr8Acm",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "card_original",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-home-card-alt",
+      "env": "desktop",
+      "url": "index.html",
+      "selector": "[data-track-placement=\"card_alternative\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/index.html",
+        "page_title": "차콜노트 — 방송·유튜브에 나온 3040 남자 착장템",
+        "page_path": "/charcoal-note/index.html",
+        "link_url": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html#alternatives",
+        "link_domain": "127.0.0.1",
+        "outbound": false,
+        "product_type": "alternative",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "card_alternative",
+        "destination": "내부_대체템",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-home-compare-table",
+      "env": "desktop",
+      "url": "index.html",
+      "selector": "[data-track-placement=\"compare_table\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/index.html",
+        "page_title": "차콜노트 — 방송·유튜브에 나온 3040 남자 착장템",
+        "page_path": "/charcoal-note/index.html",
+        "link_url": "https://link.coupang.com/a/jp4fdr8Acm",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "compare_table",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-item-conclusion-original",
+      "env": "desktop",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "#ctaOriginal",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://link.coupang.com/a/jp4fdr8Acm",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "conclusion_original",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-item-conclusion-alt",
+      "env": "desktop",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "#ctaAlternative",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html#alternatives",
+        "link_domain": "127.0.0.1",
+        "outbound": false,
+        "product_type": "alternative",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "conclusion_alternative",
+        "destination": "내부_대체템",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-item-alt-table",
+      "env": "desktop",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"alt_table\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://www.coupang.com/np/search?q=%EC%9E%90%EC%A3%BC%20%EB%9D%BC%EC%9D%B4%ED%8A%B8%20%EB%8B%A4%EC%9A%B4%ED%95%84%20%ED%9B%84%EB%93%9C%20%EC%A0%90%ED%8D%BC&lptag=AF9036274",
+        "link_domain": "coupang.com",
+        "outbound": true,
+        "product_type": "alternative",
+        "product_label": "자주(JAJU)_남 라이트 다운필 후드 점퍼 (그레이)",
+        "placement": "alt_table",
+        "destination": "쿠팡",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-item-buy-original",
+      "env": "desktop",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"buy_original\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://link.coupang.com/a/jp4fdr8Acm",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "buy_original",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-item-buy-alt",
+      "env": "desktop",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"buy_alternative\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html#alternatives",
+        "link_domain": "127.0.0.1",
+        "outbound": false,
+        "product_type": "alternative",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "buy_alternative",
+        "destination": "내부_대체템",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-item-side-original",
+      "env": "desktop",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"item_side_original\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://link.coupang.com/a/jp4fdr8Acm",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "item_side_original",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-item-original-seller",
+      "env": "desktop",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"original_seller\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://www.musinsa.com/products/7343381",
+        "link_domain": "musinsa.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "original_seller",
+        "destination": "제품 페이지",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-item-image-credit",
+      "env": "desktop",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"image_credit\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://www.musinsa.com/products/7343381",
+        "link_domain": "musinsa.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "image_credit",
+        "destination": "제품 사진",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-hub-card-original",
+      "env": "desktop",
+      "url": "hubs/under-200k.html",
+      "selector": "[data-track-placement=\"hub_card_original\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/hubs/under-200k.html",
+        "page_title": "20만 원 이하 방송 착장 모음 — 셔츠·데님 자켓·더비슈즈 5벌 | 차콜노트",
+        "page_path": "/charcoal-note/hubs/under-200k.html",
+        "link_url": "https://link.coupang.com/a/jp4hugTXPw",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "레더리(LeaThery)_로고 헤어리 스트라이프 니트 [BROWN]",
+        "placement": "hub_card_original",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-hub-card-alt",
+      "env": "desktop",
+      "url": "hubs/under-200k.html",
+      "selector": "[data-track-placement=\"hub_card_alternative\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/hubs/under-200k.html",
+        "page_title": "20만 원 이하 방송 착장 모음 — 셔츠·데님 자켓·더비슈즈 5벌 | 차콜노트",
+        "page_path": "/charcoal-note/hubs/under-200k.html",
+        "link_url": "http://127.0.0.1:8133/charcoal-note/items/leathery-hairy-stripe-knit.html#alternatives",
+        "link_domain": "127.0.0.1",
+        "outbound": false,
+        "product_type": "alternative",
+        "product_label": "레더리(LeaThery)_로고 헤어리 스트라이프 니트 [BROWN]",
+        "placement": "hub_card_alternative",
+        "destination": "내부_대체템",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-guide-body-cta",
+      "env": "desktop",
+      "url": "items/under-200k-broadcast-look.html",
+      "selector": "[data-track-placement=\"guide_body_cta\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/under-200k-broadcast-look.html",
+        "page_title": "20만 원 이하로 방송 착장 따라 입기 — 셔닐 셔츠·데님 자켓·더비슈즈 | 차콜노트",
+        "page_path": "/charcoal-note/items/under-200k-broadcast-look.html",
+        "link_url": "https://link.coupang.com/a/jp4kkGz14K",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "리버클래시(LIBERCLASSY)_[26FW] LMW31803 블루 롱 셔닐 포켓 디테일 셔츠",
+        "placement": "guide_body_cta",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "d-guide-compare-cta",
+      "env": "desktop",
+      "url": "items/under-200k-broadcast-look.html",
+      "selector": "[data-track-placement=\"guide_side_alternative\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/under-200k-broadcast-look.html",
+        "page_title": "20만 원 이하로 방송 착장 따라 입기 — 셔닐 셔츠·데님 자켓·더비슈즈 | 차콜노트",
+        "page_path": "/charcoal-note/items/under-200k-broadcast-look.html",
+        "link_url": "http://127.0.0.1:8133/charcoal-note/items/under-200k-broadcast-look.html#comparison",
+        "link_domain": "127.0.0.1",
+        "outbound": false,
+        "product_type": "alternative",
+        "product_label": "리버클래시(LIBERCLASSY)_[26FW] LMW31803 블루 롱 셔닐 포켓 디테일 셔츠",
+        "placement": "guide_side_alternative",
+        "destination": "내부_대체템",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    }
+  ],
+  "mobile": [
+    {
+      "id": "m-item-mobile-bar-original",
+      "env": "mobile",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"mobile_bar_original\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://link.coupang.com/a/jp4fdr8Acm",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "mobile_bar_original",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "m-item-mobile-bar-alt",
+      "env": "mobile",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"mobile_bar_alternative\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html#alternatives",
+        "link_domain": "127.0.0.1",
+        "outbound": false,
+        "product_type": "alternative",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "mobile_bar_alternative",
+        "destination": "내부_대체템",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "m-item-alt-table",
+      "env": "mobile",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"alt_table\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://www.coupang.com/np/search?q=%EC%9E%90%EC%A3%BC%20%EB%9D%BC%EC%9D%B4%ED%8A%B8%20%EB%8B%A4%EC%9A%B4%ED%95%84%20%ED%9B%84%EB%93%9C%20%EC%A0%90%ED%8D%BC&lptag=AF9036274",
+        "link_domain": "coupang.com",
+        "outbound": true,
+        "product_type": "alternative",
+        "product_label": "자주(JAJU)_남 라이트 다운필 후드 점퍼 (그레이)",
+        "placement": "alt_table",
+        "destination": "쿠팡",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "m-item-buy-original",
+      "env": "mobile",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"buy_original\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://link.coupang.com/a/jp4fdr8Acm",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "buy_original",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "m-item-buy-alt",
+      "env": "mobile",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"buy_alternative\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html#alternatives",
+        "link_domain": "127.0.0.1",
+        "outbound": false,
+        "product_type": "alternative",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "buy_alternative",
+        "destination": "내부_대체템",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "m-home-card-original",
+      "env": "mobile",
+      "url": "index.html",
+      "selector": "[data-track-placement=\"card_original\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/index.html",
+        "page_title": "차콜노트 — 방송·유튜브에 나온 3040 남자 착장템",
+        "page_path": "/charcoal-note/index.html",
+        "link_url": "https://link.coupang.com/a/jp4fdr8Acm",
+        "link_domain": "link.coupang.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "card_original",
+        "destination": "coupang",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "m-home-card-alt",
+      "env": "mobile",
+      "url": "index.html",
+      "selector": "[data-track-placement=\"card_alternative\"]",
+      "visible": true,
+      "event": "click_alternative_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/index.html",
+        "page_title": "차콜노트 — 방송·유튜브에 나온 3040 남자 착장템",
+        "page_path": "/charcoal-note/index.html",
+        "link_url": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html#alternatives",
+        "link_domain": "127.0.0.1",
+        "outbound": false,
+        "product_type": "alternative",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "card_alternative",
+        "destination": "내부_대체템",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_alternative_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_alternative_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    },
+    {
+      "id": "m-item-original-seller",
+      "env": "mobile",
+      "url": "items/dod-paisley-patchwork-padding.html",
+      "selector": "[data-track-placement=\"original_seller\"]",
+      "visible": true,
+      "event": "click_original_product",
+      "params": {
+        "page_location": "http://127.0.0.1:8133/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "page_title": "디오디(DOD) 페이즐리 패치워크 리버시블 패딩 자켓 BLUE — 전현무 나 혼자 산다 677회 착장 | 차콜노트",
+        "page_path": "/charcoal-note/items/dod-paisley-patchwork-padding.html",
+        "link_url": "https://www.musinsa.com/products/7343381",
+        "link_domain": "musinsa.com",
+        "outbound": true,
+        "product_type": "original",
+        "product_label": "디오디(DOD)_페이즐리 패치워크 리버시블 패딩 자켓 (BLUE)",
+        "placement": "original_seller",
+        "destination": "제품 페이지",
+        "transport_type": "beacon",
+        "send_to": "G-G8C84LX3B4"
+      },
+      "dataLayer": [
+        "click_original_product"
+      ],
+      "checks": {
+        "gtag_event": true,
+        "event_name": "click_original_product",
+        "only_one_event": true,
+        "dataLayer": true,
+        "placement": true,
+        "product_type": true,
+        "page_location": true,
+        "page_path": true,
+        "link_url": true,
+        "link_domain": true,
+        "outbound": true,
+        "send_to": true,
+        "transport": true
+      },
+      "pass": true,
+      "reason": ""
+    }
+  ],
+  "transmit": [
+    {
+      "event": "click_original_product",
+      "tid": "G-G8C84LX3B4",
+      "dl": "http%3A%2F%2F127.0.0.1%3A8133%2Fcharcoal-note%2Fitems%2Fdod-paisley-patchwork-padding.html",
+      "has_outbound": true,
+      "raw_head": "https://www.google-analytics.com/g/collect?v=2&tid=G-G8C84LX3B4&gtm=45je6c91v9327466088za200zd9327466088xf1&_p=1797115417570&gcd=13l3l3l3l1l1&npa=0&dma=0&_eu=AAAAAAQ&cid=418366.1797115418&frm=0&ngs=1&pscdl=noapi&rcb=12&sr=1366x900&uaa=x86&uab=64&uafvl=HeadlessChrome%3B159.0.8154.6%7CNot%252FA)Brand%3B8.0.0.0%7CChromium%3B159.0.8154.6&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_"
+    },
+    {
+      "event": "click_alternative_product",
+      "tid": "G-G8C84LX3B4",
+      "dl": "http%3A%2F%2F127.0.0.1%3A8133%2Fcharcoal-note%2Fitems%2Fdod-paisley-patchwork-padding.html",
+      "has_outbound": true,
+      "raw_head": "https://www.google-analytics.com/g/collect?v=2&tid=G-G8C84LX3B4&gtm=45je6c91v9327466088za200zd9327466088xf1&_p=1797115417570&gcd=13l3l3l3l1l1&npa=0&dma=0&_eu=AAAAAAQ&cid=418366.1797115418&frm=0&ngs=1&pscdl=noapi&rcb=12&sr=1366x900&uaa=x86&uab=64&uafvl=HeadlessChrome%3B159.0.8154.6%7CNot%252FA)Brand%3B8.0.0.0%7CChromium%3B159.0.8154.6&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_"
+    }
+  ],
+  "layout": [
+    {
+      "env": "desktop",
+      "conclusion_cta_visible": true,
+      "mobile_bar_visible": false,
+      "pass": true
+    },
+    {
+      "env": "mobile",
+      "conclusion_cta_visible": false,
+      "mobile_bar_visible": true,
+      "pass": true
+    }
+  ],
+  "summary": {
+    "total": 23,
+    "passed": 23,
+    "failed": [],
+    "transmit_events": [
+      "click_original_product",
+      "click_alternative_product"
+    ]
+  }
+}
