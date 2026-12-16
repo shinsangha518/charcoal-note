@@ -254,13 +254,17 @@ def coupang_url(slug, fallback_query=None):
     return url + ("&" if "?" in url else "?") + "lptag=" + CP["partnerTag"]
 
 
-def search_urls(query):
+def search_urls(query, coupang_url_override=""):
     """대체템·검색용 링크 (쿠팡 / 네이버 / 무신사)"""
     q = quote(query)
-    out = [("쿠팡", coupang_url("__search__", query) if False else
-            AFF.get("fallback", {}).get("coupangSearch", CP["searchUrlTemplate"]).format(q=q)
-            + ("&" if "?" in AFF.get("fallback", {}).get("coupangSearch", CP["searchUrlTemplate"]).format(q=q) else "?")
-            + "lptag=" + CP["partnerTag"])]
+    cp_url = (coupang_url_override or "").strip()
+    if cp_url:
+        out = [("쿠팡", cp_url)]
+    else:
+        out = [("쿠팡", coupang_url("__search__", query) if False else
+                AFF.get("fallback", {}).get("coupangSearch", CP["searchUrlTemplate"]).format(q=q)
+                + ("&" if "?" in AFF.get("fallback", {}).get("coupangSearch", CP["searchUrlTemplate"]).format(q=q) else "?")
+                + "lptag=" + CP["partnerTag"])]
     for key in ("naver", "musinsa"):
         tpl = SHOPS.get(key, {}).get("searchTemplate")
         if tpl:
@@ -1357,7 +1361,7 @@ def keyword_block(it):
 def alternative_table(it):
     rows = []
     for alt in it.get("alternatives", []):
-        links = search_urls(alt["query"])
+        links = search_urls(alt["query"], alt.get("coupang", ""))
         alabel = track_label(None, "%s_%s" % (alt["brand"], alt["product"]))
         link_html = "<br>".join(
             '<a href="%s" target="_blank" rel="noopener sponsored nofollow" %s>%s</a>'
