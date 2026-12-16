@@ -1,12 +1,19 @@
 {
  "meta": {
-  "updated": "2026-12-14",
+  "updated": "2026-12-16",
   "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. naver 값이 채워지면 아이템 페이지 구매 영역에 '네이버 쇼핑에서 보기' 제휴 버튼이 자동 생성되고, 비어 있으면 버튼을 숨깁니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
  },
  "fallback": {
   "coupangSearch": "https://www.coupang.com/np/search?q={q}"
  },
  "links": {
+  "burberry-check-hood-cotton-hoodie-black": {
+   "query": "버버리 체크 후드 코튼 후드 블랙 8058117",
+   "coupang": "",
+   "naver": "",
+   "official": "https://www.musinsa.com/products/4716744",
+   "note": "정가 1,290,000원 → 무신사 부티크 46% 할인 693,990원 / KREAM 779,000원 / 렉스몬드 855,000원 (2026-12-16 확인)"
+  },
   "liberclassy-charcoal-denim-knit-jacket": {
    "query": "리버클래시 LMW41801 차콜 데님 레이어드 니트 자켓",
    "coupang": "https://link.coupang.com/a/jsN4asqdGu",
