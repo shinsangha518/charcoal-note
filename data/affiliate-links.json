@@ -1,6 +1,6 @@
 {
   "meta": {
-    "updated": "2026-12-18",
+    "updated": "2026-12-21",
     "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. naver 값이 채워지면 아이템 페이지 구매 영역에 '네이버 쇼핑에서 보기' 제휴 버튼이 자동 생성되고, 비어 있으면 버튼을 숨깁니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
   },
   "fallback": {
@@ -9,7 +9,7 @@
   "links": {
     "helinox-eclipse-pack-down-orange": {
       "query": "헬리녹스 웨어 이클립스 팩 다운 자켓 다크 오렌지",
-      "coupang": "",
+      "coupang": "https://link.coupang.com/a/jEHFQLiqFU",
       "naver": "",
       "official": "https://www.helinoxwear.com/Product/OXJDW26201ORD",
       "note": "정가 520,000원 → 29CM·무신사 10% 할인 468,000원 / KREAM 즉시구매가 483,000원 (2026-12-21 확인)"
