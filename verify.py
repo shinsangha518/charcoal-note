@@ -182,7 +182,7 @@ if CFG and GUIDES and ITEMS and AFF and HUBS:
             try:
                 y, m, d = [int(x) for x in it["air_date"].split("-")]
                 air = date(y, m, d)
-                if air > date(2026, 12, 12):
+                if air > date.today():
                     fail(f"[data] 아이템 '{slug}' 방영일이 기준일 이후입니다: {it['air_date']}")
             except ValueError:
                 fail(f"[data] 아이템 '{slug}' 방영일이 유효한 날짜가 아닙니다: {it.get('air_date')}")

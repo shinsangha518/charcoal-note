@@ -7,6 +7,13 @@
     "coupangSearch": "https://www.coupang.com/np/search?q={q}"
   },
   "links": {
+    "helinox-eclipse-pack-down-orange": {
+      "query": "헬리녹스 웨어 이클립스 팩 다운 자켓 다크 오렌지",
+      "coupang": "",
+      "naver": "",
+      "official": "https://www.helinoxwear.com/Product/OXJDW26201ORD",
+      "note": "정가 520,000원 → 29CM·무신사 10% 할인 468,000원 / KREAM 즉시구매가 483,000원 (2026-12-21 확인)"
+    },
     "dunst-argyle-crewneck-sweater-black": {
       "query": "던스트 유니섹스 아가일 크루넥 스웨터 블랙 UDSW6C116BK",
       "coupang": "",
