@@ -1,12 +1,19 @@
 {
   "meta": {
-    "updated": "2026-12-21",
+    "updated": "2026-12-23",
     "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. naver 값이 채워지면 아이템 페이지 구매 영역에 '네이버 쇼핑에서 보기' 제휴 버튼이 자동 생성되고, 비어 있으면 버튼을 숨깁니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
   },
   "fallback": {
     "coupangSearch": "https://www.coupang.com/np/search?q={q}"
   },
   "links": {
+    "tenpastseven-contrast-collar-tweed-jacket": {
+      "query": "텐 패스트 세븐 오버사이즈 배색 카라 트위드 자켓",
+      "coupang": "https://link.coupang.com/a/jHHaRqAI6C",
+      "naver": "",
+      "official": "https://www.musinsa.com/products/7153999",
+      "note": "정가 329,000원 → 무신사 23% 할인 251,690원 (2026-12-23 확인, subId=charcoalnote)"
+    },
     "helinox-eclipse-pack-down-orange": {
       "query": "헬리녹스 웨어 이클립스 팩 다운 자켓 다크 오렌지",
       "coupang": "https://link.coupang.com/a/jEHFQLiqFU",
