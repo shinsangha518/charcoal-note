@@ -341,6 +341,7 @@ IMG_SIZES = {
     "gentle-monster-atomic-02": (1000, 1000),
     "jacquemus-nike-track-jacket": (975, 1300),
     "beyond-closet-fluid-red-check-shirt": (800, 800),
+    "akryl-shaggy-knit-cardigan-blue": (700, 700),
 }
 
 

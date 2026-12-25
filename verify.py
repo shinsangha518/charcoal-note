@@ -811,8 +811,9 @@ if CFG and GUIDES and ITEMS:
         fail("[v4/home] 가이드 섹션이 아이템 섹션보다 위에 있습니다(아이템 카드가 먼저)")
     if "hero-stats" in idx:
         fail("[v4/home] 불필요한 상단 통계 박스(hero-stats)가 남아 있습니다")
-    if "21개" in idx or "21개</b>" in idx:
-        fail("[v4/home] 21개 표기가 남아 있습니다(아이템 15개와 혼동)")
+    wrong_counts = [n for n in re.findall(r"착장 아이템(?: 사전 — | <b>| )(\d+)개", idx) if int(n) != len(ITEMS)]
+    if wrong_counts:
+        fail(f"[v4/home] 홈의 착장 아이템 개수 표기가 데이터({len(ITEMS)}개)와 다릅니다: {wrong_counts}")
     if f"착장 아이템 사전 — {len(ITEMS)}개" not in idx:
         fail("[v4/home] 아이템 섹션 제목의 개수가 데이터와 다릅니다")
     if f"착장 아이템 <b>{len(ITEMS)}개</b>" not in idx:

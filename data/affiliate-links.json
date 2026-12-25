@@ -1,12 +1,19 @@
 {
   "meta": {
-    "updated": "2026-12-23",
+    "updated": "2026-12-25",
     "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. naver 값이 채워지면 아이템 페이지 구매 영역에 '네이버 쇼핑에서 보기' 제휴 버튼이 자동 생성되고, 비어 있으면 버튼을 숨깁니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
   },
   "fallback": {
     "coupangSearch": "https://www.coupang.com/np/search?q={q}"
   },
   "links": {
+    "akryl-shaggy-knit-cardigan-blue": {
+      "query": "아크릴 샤기 니트 가디건 블루",
+      "coupang": "https://link.coupang.com/a/jK04Grdvc4",
+      "naver": "",
+      "official": "https://kream.co.kr/products/1135623",
+      "note": "정가 250,000원 → KREAM 아크릴 공식 브랜드샵 26FW 1차 시즌오프 20% 할인 200,000원 (2026-12-25 확인, ~2026-12-28 11:00, 무료배송, subId=charcoalnote)"
+    },
     "tenpastseven-contrast-collar-tweed-jacket": {
       "query": "텐 패스트 세븐 오버사이즈 배색 카라 트위드 자켓",
       "coupang": "https://link.coupang.com/a/jHHaRqAI6C",
