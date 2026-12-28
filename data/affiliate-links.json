@@ -1,12 +1,19 @@
 {
   "meta": {
-    "updated": "2026-12-25",
+    "updated": "2026-12-28",
     "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. naver 값이 채워지면 아이템 페이지 구매 영역에 '네이버 쇼핑에서 보기' 제휴 버튼이 자동 생성되고, 비어 있으면 버튼을 숨깁니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
   },
   "fallback": {
     "coupangSearch": "https://www.coupang.com/np/search?q={q}"
   },
   "links": {
+    "sunday-fruit-market-sunday-varsity-jacket-red": {
+      "query": "선데이후르츠마켓 SUNDAY VARSITY JACKET RED",
+      "coupang": "https://link.coupang.com/a/jP0xpXqN9U",
+      "naver": "",
+      "official": "https://www.musinsa.com/products/7679145",
+      "note": "무신사 공식 스토어 정가 239,000원 (2026-12-28 확인, 예약판매 12/30 이후 순차 출고) · 쿠팡 329,000원 (subId=charcoalnote)"
+    },
     "akryl-shaggy-knit-cardigan-blue": {
       "query": "아크릴 샤기 니트 가디건 블루",
       "coupang": "https://link.coupang.com/a/jK04Grdvc4",
