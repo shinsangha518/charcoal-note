@@ -1,12 +1,19 @@
 {
   "meta": {
-    "updated": "2026-12-28",
+    "updated": "2026-12-30",
     "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. naver 값이 채워지면 아이템 페이지 구매 영역에 '네이버 쇼핑에서 보기' 제휴 버튼이 자동 생성되고, 비어 있으면 버튼을 숨깁니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
   },
   "fallback": {
     "coupangSearch": "https://www.coupang.com/np/search?q={q}"
   },
   "links": {
+    "polo-corduroy-letter-jacket-violet": {
+      "query": "폴로 랄프 로렌 코듀로이 레터 재킷 뉴 바이올렛 워시드",
+      "coupang": "",
+      "naver": "",
+      "official": "https://www.29cm.co.kr/products/4341989",
+      "note": "정가 799,000원 (랄프 로렌 공식몰 전 사이즈 일시품절 · 29CM 799,000원 · KREAM 쿠폰가 719,100원 · 신세계백화점몰 761,048원, 2026-12-30 확인)"
+    },
     "sunday-fruit-market-sunday-varsity-jacket-red": {
       "query": "선데이후르츠마켓 SUNDAY VARSITY JACKET RED",
       "coupang": "https://link.coupang.com/a/jP0xpXqN9U",
