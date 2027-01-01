@@ -342,6 +342,7 @@ IMG_SIZES = {
     "jacquemus-nike-track-jacket": (975, 1300),
     "beyond-closet-fluid-red-check-shirt": (800, 800),
     "akryl-shaggy-knit-cardigan-blue": (700, 700),
+    "superdry-padded-cotton-hunting-jacket-mustard": (480, 640),
 }
 
 

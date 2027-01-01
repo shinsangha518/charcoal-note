@@ -1,12 +1,19 @@
 {
   "meta": {
-    "updated": "2026-12-30",
+    "updated": "2027-01-01",
     "note": "제휴 링크 단일 관리 파일. coupang 값이 비면 query로 쿠팡 검색 URL을 만들고 lptag를 자동 부착합니다. naver 값이 채워지면 아이템 페이지 구매 영역에 '네이버 쇼핑에서 보기' 제휴 버튼이 자동 생성되고, 비어 있으면 버튼을 숨깁니다. official·naver·musinsa 값이 비면 검색 템플릿으로 대체됩니다."
   },
   "fallback": {
     "coupangSearch": "https://www.coupang.com/np/search?q={q}"
   },
   "links": {
+    "superdry-padded-cotton-hunting-jacket-mustard": {
+      "query": "슈퍼드라이 패디드 코튼 헌팅 자켓 머스타드",
+      "coupang": "",
+      "naver": "",
+      "official": "https://www.wconcept.co.kr/Product/306333036",
+      "note": "정가 259,000원 → W컨셉 30% 할인 179,000원 · 현대Hmall 하프클럽 178,900원 · 같은 모델 네이비·아이보리 무신사 최저가 도전 50,000원 (2027-01-01 확인). 쿠팡 미판매로 검색 URL 자동 대체."
+    },
     "polo-corduroy-letter-jacket-violet": {
       "query": "폴로 랄프 로렌 코듀로이 레터 재킷 뉴 바이올렛 워시드",
       "coupang": "",
